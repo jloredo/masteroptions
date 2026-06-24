@@ -1,0 +1,1038 @@
+<!-- Gestor de Mastering — Consola visual. Single-file, abrir en navegador. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consola de Mastering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14110f; --panel:#1d1815; --panel2:#241e1a; --line:#352c25;
+  --hi:#f1eae0; --mid:#a2978a; --dim:#6f6459;
+  --amber:#ff9e3d; --teal:#54c7bd; --green:#83c66f; --red:#e5544d; --blue:#7aa6d8;
+  --crit:var(--red); --rec:var(--amber); --taste:var(--blue); --ok:var(--green);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--hi);
+  font-family:'Space Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:'IBM Plex Mono',monospace}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 80px}
+a{color:var(--teal)}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--dim)}
+
+/* header */
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
+  border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px;flex-wrap:wrap}
+.top h1{font-size:25px;line-height:1.1}
+.filemeta{font-size:12.5px;color:var(--mid)}
+.filemeta b{color:var(--hi);font-weight:500}
+.status{font-size:14px;margin-top:7px}
+.status .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;
+  font-weight:600;font-family:'IBM Plex Mono',monospace;vertical-align:middle}
+.pill.green{background:rgba(131,198,111,.14);color:var(--green)}
+.pill.red{background:rgba(229,84,77,.16);color:var(--red)}
+
+/* loader */
+.loader{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;margin-bottom:24px}
+.loader summary{cursor:pointer;font-size:13px;color:var(--mid);list-style:none}
+.loader summary::-webkit-details-marker{display:none}
+.loader summary::before{content:"▸ ";color:var(--amber)}
+.loader[open] summary::before{content:"▾ "}
+textarea{width:100%;min-height:96px;margin-top:12px;background:#100d0b;color:var(--hi);
+  border:1px solid var(--line);border-radius:8px;padding:11px;font-family:'IBM Plex Mono',monospace;
+  font-size:12px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+button{background:var(--amber);color:#1a1109;border:0;border-radius:8px;padding:9px 16px;
+  font-family:'Space Grotesk';font-weight:600;font-size:13px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+.filebtn{background:var(--panel2);color:var(--hi);border:1px solid var(--line)}
+input[type=file]{font-size:12px;color:var(--mid)}
+.err{color:var(--red);font-size:12.5px;margin-top:8px;font-family:'IBM Plex Mono',monospace}
+
+/* gates */
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:26px}
+.gate{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+  border-left:3px solid var(--green)}
+.gate.bad{border-left-color:var(--red)}
+.gate .gl{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.gate .gv{font-family:'IBM Plex Mono',monospace;font-size:17px;font-weight:500;margin-top:3px}
+.gate .gs{font-size:11px;color:var(--green);margin-top:1px}
+.gate.bad .gs{color:var(--red)}
+
+/* section */
+.sec{margin:30px 0 8px}
+.sec h2{font-size:13px;font-family:'IBM Plex Mono',monospace;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--mid);font-weight:500}
+.sec .ln{height:1px;background:var(--line);margin-top:9px}
+
+/* fingerprint */
+.fp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 14px 8px}
+.fp .lg{display:flex;gap:18px;justify-content:flex-end;font-size:11px;color:var(--mid);
+  padding:0 8px 6px;font-family:'IBM Plex Mono',monospace}
+.fp .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.fp svg{width:100%;height:auto;display:block}
+.caption{font-size:12.5px;color:var(--mid);line-height:1.55;padding:10px 8px 2px}
+
+/* action cards */
+.cards{display:flex;flex-direction:column;gap:11px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px 16px;
+  border-left:4px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:13px;align-items:start}
+.card.rec{border-left-color:var(--rec)} .card.crit{border-left-color:var(--crit)}
+.card.taste{border-left-color:var(--taste)} .card.ok{border-left-color:var(--ok)}
+.tag{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.06em;
+  padding:4px 8px;border-radius:6px;white-space:nowrap;margin-top:1px}
+.tag.rec{background:rgba(255,158,61,.14);color:var(--rec)}
+.tag.crit{background:rgba(229,84,77,.16);color:var(--crit)}
+.tag.taste{background:rgba(122,166,216,.14);color:var(--taste)}
+.card .ct{font-size:15px;font-weight:600;margin-bottom:5px}
+.card .cmeta{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--teal);margin-bottom:6px}
+.card .cmove{font-size:13px;color:var(--mid);line-height:1.5}
+.card .cnote{font-size:12px;color:var(--dim);line-height:1.5;margin-top:6px;
+  border-top:1px dashed var(--line);padding-top:6px}
+.solved{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 16px;
+  font-size:12.5px;color:var(--mid);line-height:1.7}
+.solved b{color:var(--green);font-weight:500}
+.solved .mono{color:var(--hi)}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dim);font-weight:500}
+td.num{font-family:'IBM Plex Mono',monospace;text-align:right}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+.dot.ok{background:var(--green)} .dot.rec{background:var(--amber)}
+.dot.crit{background:var(--red)} .dot.taste{background:var(--blue)}
+.delta-pos{color:var(--amber)} .delta-neg{color:var(--teal)}
+.foot{margin-top:34px;font-size:11.5px;color:var(--dim);line-height:1.6;
+  border-top:1px solid var(--line);padding-top:14px;font-family:'IBM Plex Mono',monospace}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+@media(max-width:560px){.card{grid-template-columns:1fr}.top h1{font-size:21px}}
+.sbb{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 6px}
+.sbrow{display:grid;grid-template-columns:54px 1fr 62px 50px;gap:10px;align-items:center;margin:8px 0}
+.sbl{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--mid)}
+.sbtrack{position:relative;height:14px;background:#100d0b;border-radius:7px;border:1px solid var(--line)}
+.sbtgt{position:absolute;top:0;height:100%;background:rgba(84,199,189,.22)}
+.sbtick{position:absolute;top:-2px;height:18px;width:2px;background:var(--teal);opacity:.7}
+.sbdot{position:absolute;top:0px;width:12px;height:12px;border-radius:50%;background:var(--amber);
+  transform:translateX(-6px);border:2px solid var(--bg)}
+.sbdot.ok{background:var(--green)}
+.sbv{font-family:'IBM Plex Mono',monospace;font-size:11.5px;text-align:right;color:var(--hi)}
+.sbc{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-align:right}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.dropzone{border:2px dashed var(--amber);border-radius:12px;padding:24px;text-align:center;color:var(--amber);font-weight:600;cursor:pointer;background:var(--panel);margin-bottom:20px;font-size:14px}
+.dropzone.over,.dropmini.over{background:var(--panel2)}
+button.ghost{background:var(--panel2);color:var(--hi);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-family:'Space Grotesk';font-weight:500;font-size:12.5px;cursor:pointer}
+button.ghost:hover{border-color:var(--amber)}
+button.ghost.mini{padding:6px 11px;font-size:11.5px}
+button.ghost.danger{color:var(--red);border-color:rgba(229,84,77,.4)}
+.filebtn.mini{padding:7px 12px;border-radius:8px;cursor:pointer;font-size:11.5px;background:var(--panel2);color:var(--hi);border:1px solid var(--line)}
+.mbgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.mbcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:13px}
+.mbt{font-weight:600;font-size:13px;margin-bottom:3px}
+.mbsub{font-size:11.5px;color:var(--mid);margin-bottom:9px;line-height:1.4}
+.dropmini{border:1.5px dashed var(--line);border-radius:8px;padding:13px;text-align:center;color:var(--mid);font-size:12px;cursor:pointer;margin-bottom:9px}
+.dropmini:hover{border-color:var(--amber);color:var(--amber)}
+.mbpair{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:560px){.mbgrid{grid-template-columns:1fr}}
+@media print{:root{--bg:#fff;--panel:#fff;--panel2:#f5f3f0;--line:#ddd;--hi:#111;--mid:#555;--dim:#888}.loader,.dropzone,#expBar{display:none!important}details{display:none!important}.gate,.card,.fp,.sbb,.solved,table{break-inside:avoid}}
+
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow">Consola de Mastering</div>
+      <h1 id="fname">—</h1>
+      <div class="filemeta" id="fmeta"></div>
+    </div>
+    <div style="text-align:right">
+      <div class="eyebrow">Estado</div>
+      <div class="status" id="status">—</div>
+    </div>
+  </div>
+
+  <details class="loader">
+    <summary>Cargar reporte del motor (pegá el <span class="mono">reporte.json</span> o subí el archivo)</summary>
+    <textarea id="json" spellcheck="false" placeholder="Pegá acá el contenido de reporte.json…"></textarea>
+    <div class="row">
+      <button onclick="loadFromText()">Analizar</button>
+      <label class="filebtn" style="padding:9px 16px;border-radius:8px;cursor:pointer">
+        Subir archivo<input type="file" accept=".json" style="display:none" onchange="loadFromFile(event)">
+      </label>
+      <span style="font-size:12px;color:var(--dim)">Abre con un ejemplo cargado. Reemplazalo con el tuyo.</span>
+    </div>
+    <div class="row" style="margin-top:13px;border-top:1px solid var(--line);padding-top:12px">
+      <span style="font-size:12px;color:var(--mid)">Bases (opcional):</span>
+      <label class="filebtn" style="padding:7px 13px;border-radius:8px;cursor:pointer;font-size:12px">
+        target_general.json<input type="file" accept=".json" style="display:none" onchange="loadBaseFile(event,'target')">
+      </label>
+      <label class="filebtn" style="padding:7px 13px;border-radius:8px;cursor:pointer;font-size:12px">
+        signature_profile.json<input type="file" accept=".json" style="display:none" onchange="loadBaseFile(event,'sig')">
+      </label>
+      <span id="basesStatus" class="mono" style="font-size:11px;color:var(--dim)"></span>
+    </div>
+    <div class="err" id="err"></div>
+  </details>
+
+  <div id="dash"></div>
+</div>
+
+<script>
+/* ============================ BASES (defaults embebidos) ============================ */
+let TARGET = {
+  scalars:{
+    lufs_integrated:{median:-16.13,p25:-16.68,p75:-15.35},
+    tilt_db_per_decade:{median:-13.3,p25:-14.7,p75:-12.1},
+    crest_factor_db:{median:10.72,p25:9.03,p75:11.98},
+    correlation:{median:0.97,p25:0.95,p75:0.99},
+    width_ms_db:{median:-18.3,p25:-21.8,p75:-15.7},
+    mono_compat_loss_db:{median:-0.06,p25:-0.11,p75:-0.03},
+    stereo_above_hz:{median:21.0,p25:21.0,p75:188.0},
+    bass_f0_hz:{median:46.0,p25:38.0,p75:50.0},
+  },
+  bands:{
+    sub:{median:-2.7,p25:-4.1,p75:-1.5}, low:{median:-7.8,p25:-10.5,p75:-6.0}, low_mid:{median:-9.7,p25:-10.6,p75:-8.9}, mid:{median:-10.2,p25:-11.7,p75:-8.7}, hi_mid:{median:-16.4,p25:-18.2,p75:-14.0}, air:{median:-19.0,p25:-20.4,p75:-17.0},
+  },
+  harm:{h2:{median:-17.6,max:-0.8}, h3:{median:-17.0}, h4:{median:-29.5,max:-15.7}},
+  sbb:{
+    sub:{width:{median:-36.7,p25:-39.0,p75:-28.1},corr:1.0},
+    low:{width:{median:-27.2,p25:-32.4,p75:-21.6},corr:1.0},
+    low_mid:{width:{median:-13.8,p25:-16.2,p75:-10.5},corr:0.92},
+    mid:{width:{median:-11.5,p25:-15.4,p75:-9.0},corr:0.87},
+    hi_mid:{width:{median:-14.2,p25:-18.5,p75:-11.4},corr:0.93},
+    air:{width:{median:-15.3,p25:-20.5,p75:-12.5},corr:0.94},
+  },
+  cbb:{sub:{median:11.5},low:{median:17.2},low_mid:{median:19.1},mid:{median:18.9},hi_mid:{median:23.9},air:{median:24.9}},
+  n:21
+};
+/* Firma = deltas tipicos despues-menos-antes (preferencia del usuario) */
+let SIG = {tilt:-0.8, air:-1.0, hi_mid:-0.8, low:0.8, even_odd:1.9, stereo_above:96, sub:-0.2};
+let CURRENT=null;
+const basesLoaded={target:false, sig:false};
+
+const SAMPLE = {"file":"SONG_mix.wav","sample_rate":48000,"duration_s":16.1,"loudness":{"lufs_integrated":-22.42,"lufs_short_term_max":-21.7,"lufs_short_term_med":-22.31,"lufs_momentary_max":-20.54,"lra":1.01},"peaks":{"sample_peak_dbfs":-10.75,"true_peak_dbtp":-10.75},"plr":11.67,"psr_loudest":10.95,"dynamics":{"crest_factor_db":12.65,"dr_approx":9.0,"crest_by_band":{"sub":9.7,"low":11.6,"low_mid":14.0,"mid":12.2,"hi_mid":19.1,"air":22.0}},"spectral":{"bands_db_rel":{"sub":-7.0,"low":-8.9,"low_mid":-7.9,"mid":-3.3,"hi_mid":-18.0,"air":-18.3},"tilt_db_per_decade":-16.2},"stereo":{"correlation":0.951,"is_mono":false,"width_ms_db":-16.0,"mono_compat_loss_db":-0.11,"stereo_above_hz":117.0,"by_band":{"sub":{"corr":1.0,"width_db":-45.3},"low":{"corr":0.995,"width_db":-26.0},"low_mid":{"corr":0.946,"width_db":-15.5},"mid":{"corr":0.935,"width_db":-14.7},"hi_mid":{"corr":0.751,"width_db":-8.5},"air":{"corr":0.703,"width_db":-7.6}}},"clipping":{"samples_at_fullscale":0,"pct_at_fullscale":0.0,"hardclip_events":0},"harmonics":{"bass_f0_hz":32.0,"bass_harmonics_db":{"h2":-6.9,"h3":-6.4,"h4":-22.0},"even_minus_odd_db":-0.3,"hf_flatness_8_16k":0.636}};
+
+const BANDS=["sub","low","low_mid","mid","hi_mid","air"];
+const BANDLBL={sub:"SUB",low:"LOW",low_mid:"L-MID",mid:"MID",hi_mid:"HI-MID",air:"AIR"};
+
+/* ============================ HELPERS ============================ */
+const $=(s)=>document.querySelector(s);
+const f1=(x)=>x==null?"—":(Math.round(x*10)/10).toFixed(1);
+const f2=(x)=>x==null?"—":(Math.round(x*100)/100).toFixed(2);
+function band(v,b){ if(v==null||!b) return {delta:null,sev:"ok"};
+  const d=v-b.median; const inside=v>=b.p25&&v<=b.p75; return {delta:d,sev:inside?"ok":"rec"}; }
+function deltaSpan(d){ if(d==null)return ""; const c=d>=0?"delta-pos":"delta-neg";
+  return `<span class="${c}">${d>=0?"+":""}${f1(d)}</span>`; }
+
+/* ============================ RULES ENGINE ============================ */
+function gates(r){
+  const g=[];
+  const tp=r.peaks?.true_peak_dbtp, clip=r.clipping?.hardclip_events, pct=r.clipping?.pct_at_fullscale;
+  const plr=r.plr, psr=r.psr_loudest, ml=r.stereo?.mono_compat_loss_db, corr=r.stereo?.correlation;
+  g.push({l:"True Peak",v:f2(tp)+" dBTP",bad:tp>-0.3,ok:"con headroom",no:"sin headroom (codec)"});
+  g.push({l:"Clipping",v:(clip??0)+" ev",bad:(clip>=5)||(pct>0.02),ok:"limpio",no:"clip audible"});
+  g.push({l:"PLR",v:f1(plr),bad:plr<5,ok:"sobrevive normaliz.",no:"se aplasta"});
+  g.push({l:"PSR",v:f1(psr),bad:psr<3,ok:"secciones ok",no:"sección crushed"});
+  g.push({l:"Mono compat",v:f2(ml)+" dB",bad:ml<-3,ok:"no cancela",no:"cancela en mono"});
+  g.push({l:"Correlación",v:f2(corr),bad:corr<0,ok:"en fase",no:"fuera de fase"});
+  return g;
+}
+
+function actions(r){
+  const A={crit:[],rec:[],taste:[]};
+  const sp=r.spectral?.bands_db_rel||{}, tilt=r.spectral?.tilt_db_per_decade;
+  const dband=(b)=> (sp[b]!=null)? sp[b]-TARGET.bands[b].median : null;
+  // gates -> crit
+  gates(r).forEach(g=>{ if(g.bad) A.crit.push({title:g.l+": "+g.v, meta:"compuerta de entrega",
+     move:"Corregir antes de entregar — "+g.no+".",note:""}); });
+  // sub deficit
+  if(dband("sub")!=null && dband("sub")<-6) A.rec.push({title:"Sub por debajo del cluster",
+     meta:`sub ${f1(sp.sub)} dB · Δ ${f1(dband("sub"))} vs refs`, bus:"mezcla / vMIX",
+     plug:"HG-2 «Sat. Freq.» en Low · ó Tape Hyll «SC LPF» · ó capa de sub",
+     move:"El 808 pega pero no baja. No se crea en máster: fix de mezcla (capa/re-pitch) o armónicos de sub controlados.",
+     note:"Verificá en parlante chico y en sistema grande."});
+  // low hot
+  if(dband("low")!=null && dband("low")>5) A.rec.push({title:"Low caliente (60–120 Hz)",
+     meta:`low ${f1(sp.low)} dB · Δ +${f1(dband("low"))} vs refs`, bus:"MIX",
+     plug:"Massive Passive (Mastering): low shelf ancho + dip en low-mid · ó Pro-MB down-comp <120 Hz",
+     move:"Peso sin barro: mové energía sin embarrar el grave.",note:""});
+  // bright (tilt/air) + signature
+  const dtilt=(tilt!=null)?tilt-TARGET.scalars.tilt_db_per_decade.median:null;
+  const dair=dband("air");
+  if((dtilt!=null&&dtilt>1)||(dair!=null&&dair>1.5)) A.rec.push({title:"Más brillante que tus refs",
+     meta:`tilt ${f1(tilt)} (Δ ${dtilt>=0?"+":""}${f1(dtilt)}) · air Δ ${dair>=0?"+":""}${f1(dair)}`, bus:"vMIX / MIX",
+     plug:"Pro-Q3 high shelf −1 dB desde ~10 k · ó Tape Hyll «CHARACTER» Amber/Ivory",
+     move:"Bajá un toque el top para acercarte al contorno del cluster.",
+     note:"Target + tu firma coinciden (tu firma calma air −1 dB, oscurece tilt −0.8) → prioridad alta."});
+  // mono lows via signature
+  const sah=r.stereo?.stereo_above_hz;
+  if(sah!=null && sah<=40 && SIG.stereo_above>50) A.rec.push({title:"Monoizá el grave (<120 Hz)",
+     meta:`stereo desde ${f1(sah)} Hz · mono-loss ${f2(r.stereo?.mono_compat_loss_db)} dB`, bus:"vMIX",
+     plug:"Pro-Q3 banda baja en modo M-S",
+     move:"Colapsá el grave a mono bajo ~120 Hz.",
+     note:"En cluster vs target (med 21 Hz), pero tu firma siempre monoiza (~+96 Hz). Disciplina/PA, no urgencia — hoy no cancela."});
+  // harshness
+  const hf=r.harmonics?.hf_flatness_8_16k;
+  if(hf!=null && hf>0.45) A.rec.push({title:"Aspereza leve en agudos",
+     meta:`hf_flatness ${f2(hf)} (provisional)`, bus:"vMIX",
+     plug:"Soothe2 Soft mode · «Sharpness» bajo-medio · «Depth» conservador",
+     move:"Domá la dureza en 8–16 k sin chupar aire.",
+     note:"Umbral provisional (no calibrable desde refs lossy) → confirmá con el monitor antes de meterle mano."});
+  // bass f0 high
+  const f0=r.harmonics?.bass_f0_hz;
+  if(f0!=null && f0>TARGET.scalars.bass_f0_hz.median+20) A.taste.push({title:"808 afinado alto",
+     meta:`f0 ${f1(f0)} Hz vs ${f1(TARGET.scalars.bass_f0_hz.median)} típico`, bus:"mezcla",
+     plug:"—", move:"El 808 está afinado más arriba que tus refs; parte del déficit de sub viene de acá.",note:""});
+  // width wide
+  const dw=(r.stereo?.width_ms_db!=null)?r.stereo.width_ms_db-TARGET.scalars.width_ms_db.median:null;
+  if(dw!=null && dw>1.5) A.taste.push({title:"Un toque más ancho que tus refs",
+     meta:`ancho ${f1(r.stereo.width_ms_db)} dB · Δ +${f1(dw)}`, bus:"vMIX/MIX",
+     plug:"Pro-MB / Pro-Q3 M-S", move:"Si querés pegarte al cluster, recogé un poco el side en agudos.",note:""});
+  // even/odd taste
+  const eo=r.harmonics?.even_minus_odd_db;
+  if(eo!=null) A.taste.push({title: eo>=0?"808 cálido (par dominante)":"808 agresivo (impar dominante)",
+     meta:`even−odd ${eo>=0?"+":""}${f1(eo)} dB`, bus:"vMIX", plug:"HG-2 Pentode(par)/Triode(impar) · Culture Vulture T/P1",
+     move: eo>=0?"Alineado con tu firma (+1.9). No lo toques salvo que quieras más cuerpo → un toque de Pentode."
+                :"Si querés más calidez, subí Pentode/T; evitá apilar Triode/P1.",note:""});
+  return A;
+}
+
+function solvedList(r){
+  const ok=[];
+  ok.push(`True Peak <span class="mono">${f2(r.peaks?.true_peak_dbtp)}</span> dBTP`);
+  ok.push(`clipping <span class="mono">${r.clipping?.hardclip_events??0}</span>`);
+  ok.push(`PLR <span class="mono">${f1(r.plr)}</span>`);
+  ok.push(`PSR <span class="mono">${f1(r.psr_loudest)}</span>`);
+  ok.push(`crest <span class="mono">${f1(r.dynamics?.crest_factor_db)}</span>`);
+  ok.push(`DR <span class="mono">${f1(r.dynamics?.dr_approx)}</span>`);
+  ok.push(`correlación <span class="mono">${f2(r.stereo?.correlation)}</span>`);
+  ok.push(`mono-loss <span class="mono">${f2(r.stereo?.mono_compat_loss_db)}</span>`);
+  return ok;
+}
+
+/* ============================ FINGERPRINT SVG ============================ */
+function fingerprint(r){
+  const sp=r.spectral?.bands_db_rel||{};
+  const W=720,H=300,mL=44,mR=16,mT=16,mB=34, pw=W-mL-mR, ph=H-mT-mB;
+  const yMin=-26,yMax=2;
+  const X=i=>mL+pw*(i+0.5)/BANDS.length;
+  const Y=v=>mT+ph*(1-(v-yMin)/(yMax-yMin));
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fingerprint espectral">`;
+  // grid
+  for(let db=0;db>=-25;db-=5){ const y=Y(db);
+    svg+=`<line x1="${mL}" y1="${y}" x2="${W-mR}" y2="${y}" stroke="#2c241e" stroke-width="1"/>`;
+    svg+=`<text x="${mL-8}" y="${y+3}" fill="#6f6459" font-size="10" text-anchor="end" font-family="IBM Plex Mono">${db}</text>`;}
+  // target band (p25..p75) + median line
+  let medPts=[];
+  BANDS.forEach((b,i)=>{ const t=TARGET.bands[b]; const x=X(i);
+    const yT=Y(t.p75), yB=Y(t.p25); const bw=pw/BANDS.length*0.52;
+    svg+=`<rect x="${x-bw/2}" y="${yT}" width="${bw}" height="${Math.max(2,yB-yT)}" fill="#54c7bd" opacity="0.13" rx="3"/>`;
+    svg+=`<line x1="${x-bw/2}" y1="${Y(t.median)}" x2="${x+bw/2}" y2="${Y(t.median)}" stroke="#54c7bd" stroke-width="2" opacity="0.7"/>`;
+    medPts.push([x,Y(t.median)]); });
+  svg+=`<polyline points="${medPts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#54c7bd" stroke-width="1" opacity="0.35" stroke-dasharray="3 3"/>`;
+  // track line
+  let pts=[];
+  BANDS.forEach((b,i)=>{ if(sp[b]!=null) pts.push([X(i),Y(sp[b]),b,sp[b]]); });
+  svg+=`<polyline points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#ff9e3d" stroke-width="2.5"/>`;
+  pts.forEach(p=>{ const inside=band(p[3],TARGET.bands[p[2]]).sev==="ok";
+    svg+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${inside?'#83c66f':'#ff9e3d'}" stroke="#14110f" stroke-width="2"/>`;});
+  // x labels
+  BANDS.forEach((b,i)=>{ svg+=`<text x="${X(i)}" y="${H-12}" fill="#a2978a" font-size="11" text-anchor="middle" font-family="IBM Plex Mono">${BANDLBL[b]}</text>`;});
+  svg+=`</svg>`; return svg;
+}
+
+/* ============================ RENDER ============================ */
+function render(r){
+  $("#err").textContent="";
+  $("#fname").textContent=r.file||"track";
+  const sr=r.sample_rate?(r.sample_rate/1000)+" kHz":"";
+  const dur=r.duration_s?` · ${Math.floor(r.duration_s/60)}:${String(Math.round(r.duration_s%60)).padStart(2,'0')}`:"";
+  $("#fmeta").innerHTML=`<b>${sr}</b>${dur} · contra target de ${TARGET.n} refs + tu firma`;
+
+  const A=actions(r);
+  const nCrit=A.crit.length, nRec=A.rec.length, nTaste=A.taste.length;
+  $("#status").innerHTML = nCrit>0
+    ? `<span class="pill red">${nCrit} crítica${nCrit>1?'s':''}</span> antes de entregar`
+    : `<span class="pill green">Sin bloqueadores</span> · ${nRec} recomendada${nRec!=1?'s':''} · ${nTaste} a gusto`;
+
+  let h="";
+  // gates
+  h+=`<div class="gates">`;
+  gates(r).forEach(g=>{ h+=`<div class="gate ${g.bad?'bad':''}"><div class="gl">${g.l}</div>
+    <div class="gv">${g.v}</div><div class="gs">${g.bad?g.no:g.ok}</div></div>`; });
+  h+=`</div>`;
+  // fingerprint
+  h+=`<div class="sec"><h2>Fingerprint espectral</h2><div class="ln"></div></div>`;
+  h+=`<div class="fp"><div class="lg"><span><i style="background:#ff9e3d"></i>tu track</span>
+     <span><i style="background:#54c7bd"></i>banda de tus refs (p25–p75)</span></div>${fingerprint(r)}
+     <div class="caption" id="fpcap"></div></div>`;
+  // apertura estereo por banda
+  h+=`<div class="sec"><h2>Apertura estéreo por banda</h2><div class="ln"></div></div>`;
+  h+=stereoByBandHTML(r);
+  // actions
+  h+=`<div class="sec"><h2>Lo que tenés que hacer</h2><div class="ln"></div></div><div class="cards">`;
+  const card=(a,cls,tag)=>`<div class="card ${cls}"><div class="tag ${cls}">${tag}</div><div>
+     <div class="ct">${a.title}</div>${a.meta?`<div class="cmeta">${a.meta}</div>`:""}
+     ${a.bus?`<div class="cmove"><b style="color:var(--hi);font-weight:500">${a.bus}</b> — ${a.plug}</div>`:""}
+     <div class="cmove">${a.move}</div>${a.note?`<div class="cnote">${a.note}</div>`:""}</div></div>`;
+  A.crit.forEach(a=>h+=card(a,"crit","CRÍTICO"));
+  A.rec.forEach(a=>h+=card(a,"rec","RECOMENDADO"));
+  A.taste.forEach(a=>h+=card(a,"taste","A GUSTO"));
+  if(nCrit+nRec+nTaste===0) h+=`<div class="solved">Todo en banda. No hay acciones.</div>`;
+  h+=`</div>`;
+  // solved
+  h+=`<div class="sec"><h2>Ya resuelto — no tocar</h2><div class="ln"></div></div>`;
+  h+=`<div class="solved">${solvedList(r).join(" · ")}</div>`;
+  // table
+  h+=`<div class="sec"><h2>Detalle vs target</h2><div class="ln"></div></div>`;
+  h+=metricsTable(r);
+  // crest por banda
+  h+=`<div class="sec"><h2>Crest por banda <span style="text-transform:none;letter-spacing:0;color:var(--dim)">(proxy de transiente)</span></h2><div class="ln"></div></div>`;
+  h+=crestByBandHTML(r);
+
+  $("#dash").innerHTML=h;
+  // caption (auto-read of the fingerprint)
+  $("#fpcap").innerHTML=fpCaption(r);
+}
+
+function metricsTable(r){
+  const sp=r.spectral?.bands_db_rel||{};
+  const rows=[];
+  const sc=(label,val,b,fmt=f1,unit="")=>{ const x=band(val,b);
+    rows.push(`<tr><td><span class="dot ${x.sev}"></span>${label}</td>
+      <td class="num">${fmt(val)}${unit}</td><td class="num">${fmt(b.median)}${unit}</td>
+      <td class="num">${deltaSpan(x.delta)}</td></tr>`); };
+  rows.push(`<tr><th>Campo</th><th class="num">Valor</th><th class="num">Target</th><th class="num">Δ</th></tr>`);
+  sc("LUFS integrado",r.loudness?.lufs_integrated,TARGET.scalars.lufs_integrated);
+  sc("Tilt dB/dec",r.spectral?.tilt_db_per_decade,TARGET.scalars.tilt_db_per_decade);
+  BANDS.forEach(b=> sc(BANDLBL[b],sp[b],TARGET.bands[b]) );
+  sc("Ancho S/M",r.stereo?.width_ms_db,TARGET.scalars.width_ms_db);
+  sc("Estéreo desde Hz",r.stereo?.stereo_above_hz,TARGET.scalars.stereo_above_hz,f1," Hz");
+  sc("808 f0",r.harmonics?.bass_f0_hz,TARGET.scalars.bass_f0_hz,f1," Hz");
+  return `<table>${rows.join("")}</table>`;
+}
+
+function corrColor(c){ if(c==null) return 'var(--dim)'; if(c<0) return 'var(--red)';
+  if(c<0.3) return 'var(--blue)'; return 'var(--teal)'; }
+
+function stereoByBandHTML(r){
+  const sbb = r.stereo && r.stereo.by_band;
+  if(!sbb) return '<div class="solved">Re-analizá el track con el motor actualizado para ver la apertura por banda.</div>';
+  const pct = (w)=> w==null?0:Math.max(0,Math.min(100,(w+45)/45*100));  // dominio -45..0 dB
+  let h='<div class="sbb">';
+  BANDS.forEach(b=>{
+    const v = sbb[b]||{}; const tw = (TARGET.sbb && TARGET.sbb[b] && TARGET.sbb[b].width)||null;
+    const tp25 = tw?pct(tw.p25):null, tp75 = tw?pct(tw.p75):null, tmed = tw?pct(tw.median):null;
+    let sev='ok'; if(tw && v.width_db!=null) sev=(v.width_db>=tw.p25 && v.width_db<=tw.p75)?'ok':'rec';
+    h+=`<div class="sbrow"><div class="sbl">${BANDLBL[b]}</div>
+      <div class="sbtrack">
+        ${tw?`<div class="sbtgt" style="left:${tp25}%;width:${Math.max(2,tp75-tp25)}%"></div>`:''}
+        ${tw?`<div class="sbtick" style="left:${tmed}%"></div>`:''}
+        <div class="sbdot ${sev}" style="left:${pct(v.width_db)}%"></div>
+      </div>
+      <div class="sbv">${v.width_db==null?'—':v.width_db+' dB'}</div>
+      <div class="sbc" style="color:${corrColor(v.corr)}">${v.corr==null?'':'r '+v.corr}</div></div>`;
+  });
+  h+='</div><div class="caption">Mono \u25C4 \u2500\u2500\u2500\u2500 \u25BA Ancho. Franja turquesa = rango de tus refs (p25\u2013p75) · punto = tu track (verde = dentro de banda). "r" = correlaci\u00f3n.</div>';
+  return h;
+}
+
+function crestByBandHTML(r){
+  const cbb = r.dynamics && r.dynamics.crest_by_band;
+  if(!cbb) return '<div class="solved">Re-analizá el track con el motor actualizado para ver el crest por banda.</div>';
+  const hint = {low:' · kick/808', hi_mid:' · snare/hats', air:' · brillo/aire'};
+  let rows=`<tr><th>Banda</th><th class="num">Crest</th><th class="num">Target</th><th class="num">Δ</th></tr>`;
+  BANDS.forEach(b=>{
+    const v=cbb[b]; const tb=TARGET.cbb && TARGET.cbb[b];
+    const d=(v!=null && tb)? v-tb.median : null;
+    rows+=`<tr><td>${BANDLBL[b]}<span style="color:var(--dim)">${hint[b]||''}</span></td>
+      <td class="num">${v==null?'—':v}</td><td class="num">${tb?tb.median:'—'}</td>
+      <td class="num">${deltaSpan(d)}</td></tr>`;
+  });
+  return `<table>${rows}</table><div class="caption">Crest alto = m\u00e1s transiente/pegada en esa banda. Proxy: el crest real por instrumento (kick/snare/voz) necesita stems.</div>`;
+}
+
+function fpCaption(r){
+  const sp=r.spectral?.bands_db_rel||{};
+  const out=[];
+  const ds=(b)=> sp[b]!=null? sp[b]-TARGET.bands[b].median:null;
+  if(ds("sub")!=null&&ds("sub")<-6 && ds("low")!=null&&ds("low")>4)
+    out.push("El grave tiene la forma <b style='color:var(--hi)'>invertida</b> del cluster: muesca en SUB y espiga en LOW. Toda la decisión está debajo de 120 Hz.");
+  else out.push("Comparando la curva ámbar (tu track) contra la banda turquesa (tus referencias).");
+  out.push("Los puntos verdes caen dentro de la banda de tus refs; los ámbar se salen.");
+  return out.join(" ");
+}
+
+/* ============================ INPUT ============================ */
+function loadFromText(){
+  const t=$("#json").value.trim(); if(!t){show(SAMPLE);return;}
+  try{ show(JSON.parse(t)); }catch(e){ $("#err").textContent="JSON inválido: "+e.message; }
+}
+function loadFromFile(ev){
+  const f=ev.target.files[0]; if(!f)return; const rd=new FileReader();
+  rd.onload=()=>{ try{ show(JSON.parse(rd.result)); $("#json").value=rd.result; }
+    catch(e){ $("#err").textContent="JSON inválido: "+e.message; } }; rd.readAsText(f);
+}
+function show(r){ try{ CURRENT=r; render(r); window.scrollTo({top:0,behavior:'smooth'}); }
+  catch(e){ $("#err").textContent="No pude leer ese reporte: "+e.message; } }
+
+/* cargar bases (target_general.json / signature_profile.json) y mapearlas */
+function applyTarget(j){
+  if(j.target_scalars) TARGET.scalars=j.target_scalars;
+  if(j.target_bands_db_rel) TARGET.bands=j.target_bands_db_rel;
+  if(j.target_bass_harmonics_db) TARGET.harm=j.target_bass_harmonics_db;
+  if(j.target_stereo_by_band){ TARGET.sbb={};
+    for(const b in j.target_stereo_by_band){ const o=j.target_stereo_by_band[b];
+      TARGET.sbb[b]={width:o.width, corr:(o.corr&&o.corr.median!=null)?o.corr.median:null}; } }
+  if(j.target_crest_by_band) TARGET.cbb=j.target_crest_by_band;
+  if(j._meta && j._meta.n_refs!=null) TARGET.n=j._meta.n_refs;
+}
+function applySig(j){
+  const sc=j.signature_scalars||{}, bd=j.signature_bands_db_rel||{};
+  const g=(o,k)=> (o[k] && o[k].median!=null)? o[k].median : undefined;
+  const set=(k,v)=>{ if(v!==undefined) SIG[k]=v; };
+  set('tilt',g(sc,'tilt_db_per_decade')); set('even_odd',g(sc,'even_minus_odd_db'));
+  set('stereo_above',g(sc,'stereo_above_hz'));
+  set('air',g(bd,'air')); set('hi_mid',g(bd,'hi_mid')); set('low',g(bd,'low')); set('sub',g(bd,'sub'));
+}
+function loadBaseFile(ev,kind){
+  const f=ev.target.files[0]; if(!f)return; const rd=new FileReader();
+  rd.onload=()=>{ try{ const j=JSON.parse(rd.result);
+      if(kind==='target') applyTarget(j); else applySig(j);
+      basesLoaded[kind]=true; updateBasesStatus(); if(CURRENT) render(CURRENT);
+    }catch(e){ $("#err").textContent="Base inválida: "+e.message; } };
+  rd.readAsText(f);
+}
+function updateBasesStatus(){
+  const el=$("#basesStatus"); if(!el)return;
+  el.textContent=`target: ${TARGET.n} refs ${basesLoaded.target?'(cargado)':'(embebido)'} · `
+    +`firma ${basesLoaded.sig?'(cargada)':'(embebida)'}`;
+}
+
+/* boot con el ejemplo */
+CURRENT=SAMPLE; render(SAMPLE); updateBasesStatus();
+$("#json").value=JSON.stringify(SAMPLE);
+
+/* ===== MOTOR DSP ===== */
+/* dsp.js — Motor de medición en JavaScript (port del motor Python).
+   Puro (sin DOM/Web Audio): recibe canales Float y sr, devuelve el reporte.
+   Testeable en Node. En el navegador, el decode se hace aparte (WAV/WebAudio). */
+(function (root) {
+  "use strict";
+
+  const BANDS = [["sub",20,60],["low",60,120],["low_mid",120,400],
+                 ["mid",400,2000],["hi_mid",2000,6000],["air",6000,20000]];
+
+  // ---------- utils ----------
+  function nextPow2(n){ let p=1; while(p<n) p<<=1; return p; }
+  function mean(a){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]; return s/a.length; }
+  function rms(a){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*a[i]; return Math.sqrt(s/a.length); }
+  function maxAbs(a){ let m=0; for(let i=0;i<a.length;i++){ const v=Math.abs(a[i]); if(v>m)m=v; } return m; }
+  function toMono(L,R){ const n=L.length, o=new Float64Array(n); for(let i=0;i<n;i++) o[i]=(L[i]+R[i])*0.5; return o; }
+
+  // ---------- biquad (Direct Form I) ----------
+  function biquad(x, b0,b1,b2,a1,a2){
+    const y=new Float64Array(x.length);
+    let x1=0,x2=0,y1=0,y2=0;
+    for(let i=0;i<x.length;i++){
+      const xn=x[i];
+      const yn=b0*xn+b1*x1+b2*x2-a1*y1-a2*y2;
+      x2=x1; x1=xn; y2=y1; y1=yn; y[i]=yn;
+    }
+    return y;
+  }
+  // K-weighting BS.1770 (coef. 48k)
+  function kweight(x){
+    let s=biquad(x, 1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,0.73248077421585);
+    s=biquad(s, 1.0,-2.0,1.0,-1.99004745483398,0.99007225036621);
+    return s;
+  }
+  // RBJ band-pass (0 dB peak), normalizado
+  function bpCoef(lo,hi,sr){
+    const f0=Math.sqrt(lo*hi), Q=f0/(hi-lo);
+    const w0=2*Math.PI*f0/sr, c=Math.cos(w0), al=Math.sin(w0)/(2*Q);
+    const a0=1+al;
+    return {b0:al/a0, b1:0, b2:-al/a0, a1:(-2*c)/a0, a2:(1-al)/a0};
+  }
+  function bandpass(x,lo,hi,sr){
+    if(lo<=0||hi>=sr/2) hi=Math.min(hi,sr/2*0.99);
+    const k=bpCoef(lo,hi,sr);
+    let y=biquad(x,k.b0,k.b1,k.b2,k.a1,k.a2);     // cascada x2 (más pendiente)
+    y=biquad(y,k.b0,k.b1,k.b2,k.a1,k.a2);
+    return y;
+  }
+
+  // ---------- resample lineal a 48k ----------
+  function resample(x, sr, target){
+    if(sr===target) return x;
+    const n=Math.round(x.length*target/sr), o=new Float64Array(n), step=sr/target;
+    for(let i=0;i<n;i++){ const p=i*step, i0=Math.floor(p), f=p-i0;
+      const a=x[i0]||0, b=x[i0+1]!==undefined?x[i0+1]:a; o[i]=a+(b-a)*f; }
+    return o;
+  }
+  // ---------- 4x oversample (Catmull-Rom) para true peak ----------
+  function over4(x){
+    const n=x.length, o=new Float64Array(n*4);
+    for(let i=0;i<n;i++){
+      const p0=x[i-1!==-1?i-1:0]||x[0], p1=x[i], p2=x[i+1]!==undefined?x[i+1]:x[i],
+            p3=x[i+2]!==undefined?x[i+2]:p2;
+      for(let j=0;j<4;j++){ const t=j/4;
+        o[i*4+j]=0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+      }
+    }
+    return o;
+  }
+
+  // ---------- FFT iterativo (radix-2) ----------
+  function fft(re, im){
+    const n=re.length;
+    for(let i=1,j=0;i<n;i++){ let bit=n>>1;
+      for(;j&bit;bit>>=1) j^=bit; j^=bit;
+      if(i<j){ [re[i],re[j]]=[re[j],re[i]]; [im[i],im[j]]=[im[j],im[i]]; } }
+    for(let len=2;len<=n;len<<=1){ const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
+      for(let i=0;i<n;i+=len){ let cr=1,ci=0;
+        for(let k=0;k<len/2;k++){
+          const ur=re[i+k], ui=im[i+k];
+          const vr=re[i+k+len/2]*cr-im[i+k+len/2]*ci, vi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;
+          re[i+k]=ur+vr; im[i+k]=ui+vi; re[i+k+len/2]=ur-vr; im[i+k+len/2]=ui-vi;
+          const ncr=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=ncr;
+        } } }
+  }
+  // periodograma promediado (Welch-ish, Hann, 50% overlap). Devuelve {f,pxx}
+  function welch(x, sr, nseg){
+    nseg=Math.min(nseg, nextPow2(x.length)); if(nseg>x.length) nseg=nextPow2(x.length)>x.length?nseg/2:nseg;
+    nseg=Math.max(256, nseg);
+    const half=nseg/2, hop=nseg>>1;
+    const win=new Float64Array(nseg); let wsum=0;
+    for(let i=0;i<nseg;i++){ win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(nseg-1)); wsum+=win[i]*win[i]; }
+    const pxx=new Float64Array(half+1); let segs=0;
+    for(let st=0; st+nseg<=x.length; st+=hop){
+      const re=new Float64Array(nseg), im=new Float64Array(nseg);
+      for(let i=0;i<nseg;i++) re[i]=x[st+i]*win[i];
+      fft(re,im);
+      for(let k=0;k<=half;k++){ pxx[k]+=(re[k]*re[k]+im[k]*im[k]); }
+      segs++;
+    }
+    if(segs===0){ // señal corta: un solo bloque con padding
+      const re=new Float64Array(nseg), im=new Float64Array(nseg);
+      for(let i=0;i<x.length&&i<nseg;i++) re[i]=x[i]*win[i];
+      fft(re,im); for(let k=0;k<=half;k++) pxx[k]=re[k]*re[k]+im[k]*im[k]; segs=1;
+    }
+    const f=new Float64Array(half+1);
+    for(let k=0;k<=half;k++){ pxx[k]/=(segs*wsum*sr); f[k]=k*sr/nseg; }
+    return {f,pxx};
+  }
+
+  // ---------- loudness BS.1770 ----------
+  function blockSeries(z, sr, winS){            // serie de loudness por ventana (hop 100ms)
+    const w=Math.max(1,Math.round(winS*sr)), hop=Math.max(1,Math.round(0.1*sr));
+    const out=[];
+    for(let st=0; st+w<=z.length; st+=hop){
+      let s=0; for(let i=0;i<w;i++){ const v=z[st+i]; s+=v*v; }
+      const ms=s/w; if(ms>0) out.push(-0.691+10*Math.log10(ms));
+    }
+    return out.length?out:[-Infinity];
+  }
+  function integrated(z, sr){
+    const w=Math.round(0.4*sr), hop=Math.round(0.1*sr), E=[];
+    for(let st=0; st+w<=z.length; st+=hop){
+      let s=0; for(let i=0;i<w;i++){ const v=z[st+i]; s+=v*v; } E.push(s/w);
+    }
+    if(!E.length) return -70;
+    const L=E.map(e=> -0.691+10*Math.log10(e+1e-20));
+    let kept=E.filter((e,i)=> L[i]>=-70); if(!kept.length) return -70;
+    const gamma=-0.691+10*Math.log10(mean(kept))-10;
+    let rel=E.filter((e,i)=> L[i]>=gamma); if(!rel.length) rel=kept;
+    return -0.691+10*Math.log10(mean(rel));
+  }
+
+  // ---------- métricas ----------
+  function loudness(L,R,sr){
+    const d48L=resample(L,sr,48000), d48R=resample(R,sr,48000);
+    const zL=kweight(d48L), zR=kweight(d48R);
+    const z=new Float64Array(zL.length);
+    for(let i=0;i<z.length;i++) z[i]=zL[i]*zL[i]+zR[i]*zR[i];  // suma de canales (pesos 1)
+    // para integrated/series uso "z" como energía equivalente: blockSeries espera amplitud → adapto
+    // construyo una pseudo-amplitud cuyo cuadrado medio = energia sumada:
+    const zr=new Float64Array(z.length); for(let i=0;i<z.length;i++) zr[i]=Math.sqrt(z[i]);
+    const li=integrated(zr,48000);
+    const st=blockSeries(zr,48000,3.0).filter(isFinite);
+    const mom=blockSeries(zr,48000,0.4).filter(isFinite);
+    let lra=null;
+    if(st.length){ const g=Math.max(...st)-20, gg=st.filter(v=>v>=g);
+      if(gg.length){ const s=[...gg].sort((a,b)=>a-b);
+        const pc=(p)=> s[Math.min(s.length-1,Math.floor(p/100*(s.length-1)))];
+        lra=pc(95)-pc(10); } }
+    return {
+      lufs_integrated:round(li,2),
+      lufs_short_term_max: st.length?round(Math.max(...st),2):null,
+      lufs_short_term_med: st.length?round(median(st),2):null,
+      lufs_momentary_max: mom.length?round(Math.max(...mom),2):null,
+      lra: lra!=null?round(lra,2):null
+    };
+  }
+  function peaks(L,R,sr){
+    const sp=Math.max(maxAbs(L),maxAbs(R))+1e-12;
+    const tp=Math.max(maxAbs(over4(L)),maxAbs(over4(R)))+1e-12;
+    return {sample_peak_dbfs:round(20*Math.log10(sp),2), true_peak_dbtp:round(20*Math.log10(tp),2)};
+  }
+  function dynamics(L,R,sr){
+    const mono=toMono(L,R);
+    const peak=maxAbs(mono)+1e-12, r=rms(mono)+1e-12;
+    const crest=20*Math.log10(peak/r);
+    const blk=Math.max(1,Math.round(3*sr)), rmss=[],peaks2=[];
+    for(let st=0; st+blk<=mono.length; st+=blk){
+      let s=0,p=0; for(let i=0;i<blk;i++){ const v=mono[st+i]; s+=v*v; const av=Math.abs(v); if(av>p)p=av; }
+      rmss.push(Math.sqrt(s/blk*2)); peaks2.push(p);
+    }
+    let dr=null;
+    if(rmss.length){ const sr2=[...rmss].sort((a,b)=>a-b), pk=[...peaks2].sort((a,b)=>a-b);
+      const k=Math.max(1,Math.round(0.2*sr2.length)); const top=sr2.slice(-k);
+      const tr=Math.sqrt(mean(top.map(v=>v*v)))+1e-12;
+      const p2=pk.length>=2?pk[pk.length-2]:pk[pk.length-1];
+      dr=20*Math.log10((p2+1e-12)/tr);
+    }
+    const cbb={};
+    for(const [name,lo,hi] of BANDS){ const xb=bandpass(mono,lo,hi,sr);
+      cbb[name]=round(20*Math.log10((maxAbs(xb)+1e-12)/(rms(xb)+1e-12)),1); }
+    return {crest_factor_db:round(crest,2), dr_approx:dr!=null?round(dr,1):null, crest_by_band:cbb};
+  }
+  function spectral(L,R,sr){
+    const mono=toMono(L,R);
+    const {f,pxx}=welch(mono,sr,16384);
+    let total=0; for(let k=0;k<f.length;k++) total+=pxx[k]; total+=1e-20;
+    const bands={};
+    for(const [name,lo,hi] of BANDS){ let e=0; for(let k=0;k<f.length;k++) if(f[k]>=lo&&f[k]<hi) e+=pxx[k];
+      bands[name]=round(10*Math.log10((e+1e-20)/total),1); }
+    // tilt
+    let sx=0,sy=0,sxy=0,sxx=0,n=0;
+    for(let k=0;k<f.length;k++) if(f[k]>=100&&f[k]<=10000&&pxx[k]>0){
+      const lx=Math.log10(f[k]), ly=10*Math.log10(pxx[k]); sx+=lx;sy+=ly;sxy+=lx*ly;sxx+=lx*lx;n++; }
+    const tilt=n>4?(n*sxy-sx*sy)/(n*sxx-sx*sx):null;
+    return {bands_db_rel:bands, tilt_db_per_decade:tilt!=null?round(tilt,1):null};
+  }
+  function pearson(a,b){
+    const ma=mean(a),mb=mean(b); let n=0,da=0,db=0;
+    for(let i=0;i<a.length;i++){ const x=a[i]-ma,y=b[i]-mb; n+=x*y; da+=x*x; db+=y*y; }
+    return n/(Math.sqrt(da*db)+1e-20);
+  }
+  function stereo(L,R,sr){
+    let same=true; for(let i=0;i<L.length;i+=997){ if(Math.abs(L[i]-R[i])>1e-7){same=false;break;} }
+    if(same) return {correlation:1.0,is_mono:true,width_ms_db:null,mono_compat_loss_db:0.0,
+      stereo_above_hz:null, by_band:Object.fromEntries(BANDS.map(b=>[b[0],{corr:1.0,width_db:null}]))};
+    const corr=pearson(L,R);
+    const M=new Float64Array(L.length),S=new Float64Array(L.length);
+    for(let i=0;i<L.length;i++){ M[i]=(L[i]+R[i])/2; S[i]=(L[i]-R[i])/2; }
+    const mr=rms(M)+1e-12, srr=rms(S)+1e-12;
+    const width=20*Math.log10(srr/mr);
+    let st=0; for(let i=0;i<L.length;i++) st+=(L[i]*L[i]+R[i]*R[i])/2; st=Math.sqrt(st/L.length)+1e-12;
+    const monoLoss=20*Math.log10(mr/st);
+    // stereo_above: welch de M y S
+    const wm=welch(M,sr,16384), ws=welch(S,sr,16384); let above=null;
+    for(let k=0;k<wm.f.length;k++){ if(wm.f[k]>20){ const ratio=10*Math.log10((ws.pxx[k]+1e-20)/(wm.pxx[k]+1e-20));
+      if(ratio>-20){ above=Math.round(wm.f[k]); break; } } }
+    const bb={};
+    for(const [name,lo,hi] of BANDS){ const Lb=bandpass(L,lo,hi,sr), Rb=bandpass(R,lo,hi,sr);
+      const c=(rms(Lb)<1e-9||rms(Rb)<1e-9)?1.0:pearson(Lb,Rb);
+      const Mb=new Float64Array(L.length),Sb=new Float64Array(L.length);
+      for(let i=0;i<L.length;i++){ Mb[i]=(Lb[i]+Rb[i])/2; Sb[i]=(Lb[i]-Rb[i])/2; }
+      bb[name]={corr:round(c,3), width_db:round(20*Math.log10((rms(Sb)+1e-12)/(rms(Mb)+1e-12)),1)};
+    }
+    return {correlation:round(corr,3),is_mono:false,width_ms_db:round(width,1),
+      mono_compat_loss_db:round(monoLoss,2),stereo_above_hz:above,by_band:bb};
+  }
+  function clipping(L,R){
+    const th=0.9995; let at=0, ev=0;
+    for(const ch of [L,R]){ let run=0;
+      for(let i=0;i<ch.length;i++){ const a=Math.abs(ch[i]); if(a>=th){ at++;
+        if(i>0&&Math.abs(a-Math.abs(ch[i-1]))<1e-6){ run++; if(run===2) ev++; } else run=0;
+      } else run=0; } }
+    const n=L.length*2;
+    return {samples_at_fullscale:at, pct_at_fullscale:round(100*at/n,4), hardclip_events:ev};
+  }
+  function harmonics(L,R,sr){
+    const mono=toMono(L,R);
+    const win=Math.min(mono.length, Math.round(0.5*sr));
+    const low=bandpass(mono,30,120,sr);
+    let best=0,bestE=-1; const step=Math.max(1,win>>1);
+    for(let st=0; st+win<=mono.length; st+=step){ let e=0; for(let i=0;i<win;i++) e+=low[st+i]*low[st+i];
+      if(e>bestE){bestE=e;best=st;} }
+    const N=nextPow2(win), re=new Float64Array(N), im=new Float64Array(N);
+    for(let i=0;i<win;i++){ const w=0.5-0.5*Math.cos(2*Math.PI*i/(win-1)); re[i]=mono[best+i]*w; }
+    fft(re,im);
+    const mag=new Float64Array(N/2+1); for(let k=0;k<=N/2;k++) mag[k]=Math.hypot(re[k],im[k]);
+    const binHz=sr/N;
+    let f0=null, fundIdx=-1, fundAmp=0;
+    const lo=Math.round(30/binHz), hi=Math.round(120/binHz);
+    for(let k=lo;k<=hi&&k<mag.length;k++){ if(mag[k]>fundAmp){fundAmp=mag[k];fundIdx=k;} }
+    const H={}; let ev=0, od=0;
+    if(fundIdx>0){ f0=fundIdx*binHz; const fund=fundAmp+1e-12;
+      for(let kx=1;kx<=7;kx++){ const idx=Math.round(fundIdx*kx); let amp=0;
+        for(let d=-2;d<=2;d++){ const ii=idx+d; if(ii>=0&&ii<mag.length&&mag[ii]>amp) amp=mag[ii]; }
+        H["h"+kx]=round(20*Math.log10((amp+1e-12)/fund),1);
+        if(kx>=2){ if(kx%2===0) ev+=amp*amp; else od+=amp*amp; }
+      } }
+    const eo=(ev&&od)?round(10*Math.log10((ev+1e-20)/(od+1e-20)),1):null;
+    // hf flatness 8-16k
+    const {f,pxx}=welch(mono,sr,16384); const sel=[];
+    for(let k=0;k<f.length;k++) if(f[k]>=8000&&f[k]<=16000&&pxx[k]>0) sel.push(pxx[k]);
+    let flat=null;
+    if(sel.length){ let lg=0; for(const v of sel) lg+=Math.log(v); const gm=Math.exp(lg/sel.length);
+      flat=gm/mean(sel); }
+    return {bass_f0_hz:f0!=null?round(f0,1):null, bass_harmonics_db:H,
+      even_minus_odd_db:eo, hf_flatness_8_16k:flat!=null?round(flat,3):null};
+  }
+
+  function round(x,d){ const p=Math.pow(10,d); return Math.round(x*p)/p; }
+  function median(a){ const s=[...a].sort((x,y)=>x-y); const m=s.length>>1;
+    return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+
+  function analyzeBuffer(L, R, sr, fileName){
+    if(!R) R=L;
+    const loud=loudness(L,R,sr), pk=peaks(L,R,sr);
+    const plr=round(pk.true_peak_dbtp-loud.lufs_integrated,2);
+    const psr=loud.lufs_short_term_max!=null?round(pk.true_peak_dbtp-loud.lufs_short_term_max,2):null;
+    return {
+      file:fileName||"track.wav", sample_rate:sr, duration_s:round(L.length/sr,1),
+      loudness:loud, peaks:pk, plr:plr, psr_loudest:psr,
+      dynamics:dynamics(L,R,sr), spectral:spectral(L,R,sr),
+      stereo:stereo(L,R,sr), clipping:clipping(L,R), harmonics:harmonics(L,R,sr)
+    };
+  }
+
+  const API={analyzeBuffer};
+  if(typeof module!=="undefined"&&module.exports) module.exports=API;
+  else root.MasteringDSP=API;
+})(typeof window!=="undefined"?window:globalThis);
+
+/* ===== BASES + UI PRO ===== */
+/* ================= BASES CRUDAS (con _per_file/_per_pair para fusionar) ================= */
+let TARGET_RAW = {"_meta":{"generated":"2026-06-23T23:31:34.299Z","n_refs":21,"files":["CANCION_02.wav","CANCION_03.wav","CANCION_04.wav","CANCION_05-01.wav","CANCION_06.wav","CANCION_07.wav","CANCION_08.wav","CANCION_09.wav","CANCION_10.wav","CANCION_11.wav","CANCION_12.wav","CANCION_13.wav","CANCION_14.wav","CANCION_15-01.wav","CANCION_16.wav","CANCION_17.wav","CANCION_18.wav","CANCION_21.wav","CANCION_22.wav","CANCION_23.wav","CANCION_24.wav"],"note":"Target ROBUSTO medido 100% con el motor JS (consola_web)."},"target_scalars":{"lufs_integrated":{"median":-16.1,"p25":-16.65,"p75":-15.31,"min":-18.96,"max":-14.28,"n":21},"tilt_db_per_decade":{"median":-13.3,"p25":-14.7,"p75":-12.1,"min":-19.8,"max":-7.3,"n":21},"crest_factor_db":{"median":10.72,"p25":9.03,"p75":11.98,"min":7.32,"max":13.43,"n":21},"correlation":{"median":0.97,"p25":0.95,"p75":0.99,"min":0.87,"max":0.99,"n":21},"width_ms_db":{"median":-18.3,"p25":-21.8,"p75":-15.7,"min":-25.3,"max":-11.4,"n":21},"mono_compat_loss_db":{"median":-0.06,"p25":-0.11,"p75":-0.03,"min":-0.3,"max":-0.01,"n":21},"stereo_above_hz":{"median":21,"p25":21,"p75":188,"min":21,"max":223,"n":21},"bass_f0_hz":{"median":46.9,"p25":45.4,"p75":57.1,"min":32.2,"max":89.4,"n":21}},"target_bands_db_rel":{"sub":{"median":-2.5,"p25":-3.5,"p75":-1.4,"min":-8.6,"max":-0.6,"n":21},"low":{"median":-7.5,"p25":-10.2,"p75":-5.4,"min":-15.2,"max":-4.5,"n":21},"low_mid":{"median":-9.6,"p25":-10.6,"p75":-8.8,"min":-17.4,"max":-6.7,"n":21},"mid":{"median":-10.2,"p25":-11.7,"p75":-8.7,"min":-14.7,"max":-5.3,"n":21},"hi_mid":{"median":-16.4,"p25":-18.2,"p75":-14,"min":-22.3,"max":-12.5,"n":21},"air":{"median":-19,"p25":-20.4,"p75":-17,"min":-23.6,"max":-11.4,"n":21}},"target_bass_harmonics_db":{"h2":{"median":-14.8,"p25":-21.2,"p75":-11.4,"min":-32.8,"max":-5.2,"n":21},"h3":{"median":-16.9,"p25":-20.6,"p75":-15.5,"min":-35.7,"max":-10,"n":21},"h4":{"median":-27,"p25":-30.6,"p75":-21.4,"min":-47.5,"max":-13.9,"n":21}},"target_stereo_by_band":{"sub":{"corr":{"median":1,"p25":1,"p75":1,"min":0.91,"max":1,"n":21},"width":{"median":-35.9,"p25":-37.7,"p75":-27.9,"min":-47.6,"max":-11.7,"n":21}},"low":{"corr":{"median":1,"p25":0.99,"p75":1,"min":0.88,"max":1,"n":21},"width":{"median":-26.1,"p25":-31.5,"p75":-21.3,"min":-41.8,"max":-11.9,"n":21}},"low_mid":{"corr":{"median":0.93,"p25":0.84,"p75":0.96,"min":0.73,"max":0.99,"n":21},"width":{"median":-14.3,"p25":-16.7,"p75":-10.7,"min":-24.4,"max":-7.9,"n":21}},"mid":{"corr":{"median":0.87,"p25":0.77,"p75":0.94,"min":0.49,"max":0.99,"n":21},"width":{"median":-11.5,"p25":-15.1,"p75":-8.9,"min":-22.4,"max":-4.6,"n":21}},"hi_mid":{"corr":{"median":0.93,"p25":0.86,"p75":0.97,"min":0.71,"max":0.99,"n":21},"width":{"median":-14.2,"p25":-18.6,"p75":-11.2,"min":-22.8,"max":-7.7,"n":21}},"air":{"corr":{"median":0.94,"p25":0.9,"p75":0.98,"min":0.68,"max":1,"n":21},"width":{"median":-15,"p25":-20.2,"p75":-12.8,"min":-28.4,"max":-7.2,"n":21}}},"target_crest_by_band":{"sub":{"median":11.4,"p25":10.1,"p75":13.1,"min":6.2,"max":16.5,"n":21},"low":{"median":17.1,"p25":14.6,"p75":18.9,"min":12.8,"max":21.4,"n":21},"low_mid":{"median":19,"p25":18.3,"p75":20.3,"min":14.7,"max":24.9,"n":21},"mid":{"median":19.4,"p25":17.5,"p75":20.1,"min":15.3,"max":25.4,"n":21},"hi_mid":{"median":24.1,"p25":22.6,"p75":26,"min":18,"max":28.1,"n":21},"air":{"median":24.9,"p25":23.3,"p75":26.4,"min":21.7,"max":28.7,"n":21}},"_per_file":[{"file":"CANCION_02.wav","lufs_integrated":-16.28,"tilt_db_per_decade":-12.1,"crest_factor_db":10.96,"correlation":0.985,"width_ms_db":-21.1,"mono_compat_loss_db":-0.03,"stereo_above_hz":21,"bass_f0_hz":45.4,"bands":{"sub":-2.2,"low":-6.6,"low_mid":-10.4,"mid":-12.6,"hi_mid":-16.4,"air":-18.7},"harm":{"h2":-28.7,"h3":-17.4,"h4":-30.6},"sbb":{"sub":{"corr":0.998,"width":-28},"low":{"corr":0.987,"width":-21.9},"low_mid":{"corr":0.957,"width":-16.6},"mid":{"corr":0.93,"width":-14.4},"hi_mid":{"corr":0.919,"width":-13.7},"air":{"corr":0.92,"width":-13.8}},"cbb":{"sub":11.8,"low":13.7,"low_mid":18.9,"mid":21.7,"hi_mid":23.8,"air":23.2}},{"file":"CANCION_03.wav","lufs_integrated":-15.31,"tilt_db_per_decade":-13.3,"crest_factor_db":9.65,"correlation":0.872,"width_ms_db":-11.4,"mono_compat_loss_db":-0.3,"stereo_above_hz":21,"bass_f0_hz":51.3,"bands":{"sub":-2.5,"low":-7.1,"low_mid":-9.1,"mid":-10.2,"hi_mid":-18.2,"air":-19.1},"harm":{"h2":-10.6,"h3":-10,"h4":-14},"sbb":{"sub":{"corr":0.913,"width":-11.7},"low":{"corr":0.883,"width":-11.9},"low_mid":{"corr":0.822,"width":-10.1},"mid":{"corr":0.722,"width":-7.9},"hi_mid":{"corr":0.975,"width":-19},"air":{"corr":0.981,"width":-20}},"cbb":{"sub":10.1,"low":16,"low_mid":19,"mid":18.6,"hi_mid":24.6,"air":25.4}},{"file":"CANCION_04.wav","lufs_integrated":-15.04,"tilt_db_per_decade":-12.7,"crest_factor_db":11.98,"correlation":0.943,"width_ms_db":-15.3,"mono_compat_loss_db":-0.13,"stereo_above_hz":167,"bass_f0_hz":45.4,"bands":{"sub":-1.4,"low":-9.8,"low_mid":-14.4,"mid":-10.9,"hi_mid":-15.2,"air":-18.6},"harm":{"h2":-32.8,"h3":-35.7,"h4":-47.5},"sbb":{"sub":{"corr":1,"width":-37.7},"low":{"corr":0.999,"width":-31.5},"low_mid":{"corr":0.807,"width":-9.7},"mid":{"corr":0.615,"width":-6.2},"hi_mid":{"corr":0.848,"width":-10.8},"air":{"corr":0.698,"width":-7.3}},"cbb":{"sub":13.1,"low":19.6,"low_mid":24.9,"mid":20.8,"hi_mid":26,"air":25.1}},{"file":"CANCION_05-01.wav","lufs_integrated":-15.43,"tilt_db_per_decade":-13.2,"crest_factor_db":7.32,"correlation":0.99,"width_ms_db":-23.1,"mono_compat_loss_db":-0.02,"stereo_above_hz":179,"bass_f0_hz":32.2,"bands":{"sub":-0.6,"low":-15.2,"low_mid":-17.4,"mid":-11.9,"hi_mid":-21.9,"air":-22.3},"harm":{"h2":-11.4,"h3":-16.1,"h4":-24.2},"sbb":{"sub":{"corr":1,"width":-40.5},"low":{"corr":0.999,"width":-33.1},"low_mid":{"corr":0.916,"width":-13.6},"mid":{"corr":0.894,"width":-12.5},"hi_mid":{"corr":0.934,"width":-14.6},"air":{"corr":0.991,"width":-23.3}},"cbb":{"sub":6.6,"low":17.4,"low_mid":21.6,"mid":20.1,"hi_mid":28,"air":24.7}},{"file":"CANCION_06.wav","lufs_integrated":-16.39,"tilt_db_per_decade":-14.5,"crest_factor_db":13.25,"correlation":0.971,"width_ms_db":-18.3,"mono_compat_loss_db":-0.06,"stereo_above_hz":21,"bass_f0_hz":73.2,"bands":{"sub":-1.7,"low":-10.8,"low_mid":-12.8,"mid":-8.4,"hi_mid":-14.9,"air":-17.1},"harm":{"h2":-20.8,"h3":-16.5,"h4":-27},"sbb":{"sub":{"corr":1,"width":-37.3},"low":{"corr":0.997,"width":-28.8},"low_mid":{"corr":0.958,"width":-16.7},"mid":{"corr":0.864,"width":-11.4},"hi_mid":{"corr":0.86,"width":-11.2},"air":{"corr":0.936,"width":-14.7}},"cbb":{"sub":11.1,"low":21.4,"low_mid":24.3,"mid":19.6,"hi_mid":28.1,"air":28.7}},{"file":"CANCION_07.wav","lufs_integrated":-15.03,"tilt_db_per_decade":-7.3,"crest_factor_db":13.43,"correlation":0.97,"width_ms_db":-18.1,"mono_compat_loss_db":-0.07,"stereo_above_hz":21,"bass_f0_hz":57.1,"bands":{"sub":-2.8,"low":-10,"low_mid":-9.6,"mid":-8.7,"hi_mid":-12.5,"air":-11.4},"harm":{"h2":-18.3,"h3":-20.6,"h4":-33},"sbb":{"sub":{"corr":1,"width":-36.5},"low":{"corr":0.995,"width":-25.9},"low_mid":{"corr":0.929,"width":-14.3},"mid":{"corr":0.863,"width":-11.3},"hi_mid":{"corr":0.99,"width":-22.8},"air":{"corr":0.997,"width":-28.4}},"cbb":{"sub":11.5,"low":18.9,"low_mid":19,"mid":17.3,"hi_mid":22.3,"air":23.1}},{"file":"CANCION_08.wav","lufs_integrated":-16.1,"tilt_db_per_decade":-12.2,"crest_factor_db":12.41,"correlation":0.943,"width_ms_db":-15.4,"mono_compat_loss_db":-0.12,"stereo_above_hz":21,"bass_f0_hz":36.6,"bands":{"sub":-1.3,"low":-9.3,"low_mid":-12.4,"mid":-11.4,"hi_mid":-19.5,"air":-21.4},"harm":{"h2":-24.3,"h3":-32.4,"h4":-33.9},"sbb":{"sub":{"corr":1,"width":-38.1},"low":{"corr":0.987,"width":-21.9},"low_mid":{"corr":0.771,"width":-8.9},"mid":{"corr":0.613,"width":-6.1},"hi_mid":{"corr":0.772,"width":-8.9},"air":{"corr":0.874,"width":-11.7}},"cbb":{"sub":10.2,"low":19.4,"low_mid":19.5,"mid":15.3,"hi_mid":21.1,"air":24.3}},{"file":"CANCION_09.wav","lufs_integrated":-15.79,"tilt_db_per_decade":-11.3,"crest_factor_db":9.26,"correlation":0.943,"width_ms_db":-15.2,"mono_compat_loss_db":-0.13,"stereo_above_hz":21,"bass_f0_hz":60.1,"bands":{"sub":-3.4,"low":-4.7,"low_mid":-10,"mid":-11.7,"hi_mid":-17.1,"air":-18.5},"harm":{"h2":-18.1,"h3":-20.8,"h4":-30.5},"sbb":{"sub":{"corr":0.984,"width":-20.5},"low":{"corr":0.982,"width":-20.2},"low_mid":{"corr":0.821,"width":-10.1},"mid":{"corr":0.723,"width":-7.9},"hi_mid":{"corr":0.914,"width":-13.5},"air":{"corr":0.905,"width":-13}},"cbb":{"sub":11.6,"low":14.1,"low_mid":17.3,"mid":19,"hi_mid":22.7,"air":25}},{"file":"CANCION_10.wav","lufs_integrated":-14.67,"tilt_db_per_decade":-19.8,"crest_factor_db":8.33,"correlation":0.92,"width_ms_db":-13.8,"mono_compat_loss_db":-0.18,"stereo_above_hz":21,"bass_f0_hz":45.4,"bands":{"sub":-1.2,"low":-13.6,"low_mid":-10.6,"mid":-10.7,"hi_mid":-16.9,"air":-23.6},"harm":{"h2":-24.4,"h3":-21.4,"h4":-31.7},"sbb":{"sub":{"corr":0.999,"width":-35.1},"low":{"corr":0.992,"width":-23.9},"low_mid":{"corr":0.725,"width":-7.9},"mid":{"corr":0.489,"width":-4.6},"hi_mid":{"corr":0.879,"width":-11.9},"air":{"corr":0.988,"width":-22.2}},"cbb":{"sub":7,"low":18.3,"low_mid":16.5,"mid":17.1,"hi_mid":22.6,"air":22.5}},{"file":"CANCION_11.wav","lufs_integrated":-14.68,"tilt_db_per_decade":-14.5,"crest_factor_db":8.79,"correlation":0.987,"width_ms_db":-21.7,"mono_compat_loss_db":-0.03,"stereo_above_hz":73,"bass_f0_hz":51.3,"bands":{"sub":-2.3,"low":-11.8,"low_mid":-9.4,"mid":-7.8,"hi_mid":-13.3,"air":-17},"harm":{"h2":-14.6,"h3":-16.9,"h4":-25.7},"sbb":{"sub":{"corr":0.999,"width":-34.3},"low":{"corr":0.969,"width":-18},"low_mid":{"corr":0.988,"width":-22.2},"mid":{"corr":0.989,"width":-22.4},"hi_mid":{"corr":0.973,"width":-18.6},"air":{"corr":0.681,"width":-7.2}},"cbb":{"sub":6.2,"low":14.2,"low_mid":16.7,"mid":17.2,"hi_mid":18,"air":21.7}},{"file":"CANCION_12.wav","lufs_integrated":-16.65,"tilt_db_per_decade":-13.8,"crest_factor_db":11.94,"correlation":0.992,"width_ms_db":-23.8,"mono_compat_loss_db":-0.02,"stereo_above_hz":220,"bass_f0_hz":60.1,"bands":{"sub":-6.1,"low":-5,"low_mid":-8.3,"mid":-6.3,"hi_mid":-14.8,"air":-16},"harm":{"h2":-18.8,"h3":-19.1,"h4":-18.9},"sbb":{"sub":{"corr":1,"width":-47},"low":{"corr":1,"width":-41.3},"low_mid":{"corr":0.969,"width":-18},"mid":{"corr":0.986,"width":-21.5},"hi_mid":{"corr":0.984,"width":-20.9},"air":{"corr":0.992,"width":-23.9}},"cbb":{"sub":13.1,"low":17.8,"low_mid":18.3,"mid":18.1,"hi_mid":24.4,"air":24.8}},{"file":"CANCION_13.wav","lufs_integrated":-14.28,"tilt_db_per_decade":-16.8,"crest_factor_db":9.03,"correlation":0.987,"width_ms_db":-21.8,"mono_compat_loss_db":-0.03,"stereo_above_hz":223,"bass_f0_hz":70.3,"bands":{"sub":-8.6,"low":-4.9,"low_mid":-7.2,"mid":-5.3,"hi_mid":-13.7,"air":-19.4},"harm":{"h2":-5.2,"h3":-17.3,"h4":-13.9},"sbb":{"sub":{"corr":1,"width":-35.9},"low":{"corr":0.999,"width":-34},"low_mid":{"corr":0.982,"width":-20.3},"mid":{"corr":0.978,"width":-19.5},"hi_mid":{"corr":0.961,"width":-17},"air":{"corr":0.974,"width":-18.9}},"cbb":{"sub":13.3,"low":14.6,"low_mid":14.7,"mid":16,"hi_mid":21.3,"air":26.4}},{"file":"CANCION_14.wav","lufs_integrated":-16.13,"tilt_db_per_decade":-14.7,"crest_factor_db":10.72,"correlation":0.958,"width_ms_db":-16.6,"mono_compat_loss_db":-0.09,"stereo_above_hz":21,"bass_f0_hz":46.9,"bands":{"sub":-4,"low":-4.5,"low_mid":-8.3,"mid":-12.3,"hi_mid":-14.7,"air":-20},"harm":{"h2":-5.3,"h3":-18.5,"h4":-29.5},"sbb":{"sub":{"corr":0.996,"width":-27},"low":{"corr":0.978,"width":-19.3},"low_mid":{"corr":0.956,"width":-16.1},"mid":{"corr":0.823,"width":-10.1},"hi_mid":{"corr":0.709,"width":-7.7},"air":{"corr":0.779,"width":-9.1}},"cbb":{"sub":11,"low":12.8,"low_mid":18.7,"mid":19.7,"hi_mid":23.7,"air":24.9}},{"file":"CANCION_15-01.wav","lufs_integrated":-16.44,"tilt_db_per_decade":-10.5,"crest_factor_db":12.57,"correlation":0.948,"width_ms_db":-15.7,"mono_compat_loss_db":-0.11,"stereo_above_hz":21,"bass_f0_hz":49.8,"bands":{"sub":-3.3,"low":-6.4,"low_mid":-9.6,"mid":-9.5,"hi_mid":-13.6,"air":-14.4},"harm":{"h2":-10.6,"h3":-14.2,"h4":-29.3},"sbb":{"sub":{"corr":1,"width":-37.7},"low":{"corr":0.997,"width":-27.8},"low_mid":{"corr":0.874,"width":-11.7},"mid":{"corr":0.773,"width":-8.9},"hi_mid":{"corr":0.832,"width":-10.4},"air":{"corr":0.948,"width":-15.7}},"cbb":{"sub":11.4,"low":17.1,"low_mid":20.3,"mid":18.6,"hi_mid":22.6,"air":23.6}},{"file":"CANCION_16.wav","lufs_integrated":-16.73,"tilt_db_per_decade":-16.3,"crest_factor_db":10.87,"correlation":0.951,"width_ms_db":-16,"mono_compat_loss_db":-0.11,"stereo_above_hz":21,"bass_f0_hz":46.9,"bands":{"sub":-4.1,"low":-6,"low_mid":-6.7,"mid":-9.3,"hi_mid":-19.8,"air":-19},"harm":{"h2":-21.2,"h3":-13.7,"h4":-32.9},"sbb":{"sub":{"corr":0.998,"width":-29.3},"low":{"corr":0.986,"width":-21.3},"low_mid":{"corr":0.891,"width":-12.2},"mid":{"corr":0.866,"width":-11.5},"hi_mid":{"corr":0.898,"width":-12.7},"air":{"corr":0.981,"width":-20.2}},"cbb":{"sub":12.3,"low":16.9,"low_mid":18.5,"mid":17.5,"hi_mid":26.3,"air":26.9}},{"file":"CANCION_17.wav","lufs_integrated":-15.56,"tilt_db_per_decade":-13.3,"crest_factor_db":10.63,"correlation":0.956,"width_ms_db":-16.5,"mono_compat_loss_db":-0.1,"stereo_above_hz":32,"bass_f0_hz":46.9,"bands":{"sub":-3.5,"low":-4.5,"low_mid":-8.8,"mid":-13.8,"hi_mid":-17.8,"air":-20.4},"harm":{"h2":-9.4,"h3":-15.6,"h4":-16.7},"sbb":{"sub":{"corr":0.983,"width":-20.8},"low":{"corr":0.995,"width":-26.1},"low_mid":{"corr":0.843,"width":-10.7},"mid":{"corr":0.847,"width":-10.8},"hi_mid":{"corr":0.749,"width":-8.4},"air":{"corr":0.728,"width":-8}},"cbb":{"sub":14.1,"low":14.6,"low_mid":19.3,"mid":25.4,"hi_mid":27,"air":28.4}},{"file":"CANCION_18.wav","lufs_integrated":-15.71,"tilt_db_per_decade":-14.4,"crest_factor_db":8.56,"correlation":0.99,"width_ms_db":-21.8,"mono_compat_loss_db":-0.03,"stereo_above_hz":214,"bass_f0_hz":46.9,"bands":{"sub":-1.3,"low":-10.9,"low_mid":-10.4,"mid":-11.6,"hi_mid":-20,"air":-20.7},"harm":{"h2":-14.6,"h3":-12.9,"h4":-21.4},"sbb":{"sub":{"corr":1,"width":-27.9},"low":{"corr":0.999,"width":-27.5},"low_mid":{"corr":0.965,"width":-16.9},"mid":{"corr":0.924,"width":-14},"hi_mid":{"corr":0.927,"width":-14.2},"air":{"corr":0.931,"width":-14.2}},"cbb":{"sub":8,"low":16.5,"low_mid":17.9,"mid":19.4,"hi_mid":26.3,"air":26.6}},{"file":"CANCION_21.wav","lufs_integrated":-17.73,"tilt_db_per_decade":-11.7,"crest_factor_db":12.31,"correlation":0.974,"width_ms_db":-18.8,"mono_compat_loss_db":-0.06,"stereo_above_hz":21,"bass_f0_hz":49.8,"bands":{"sub":-2.8,"low":-7.5,"low_mid":-9.3,"mid":-9.5,"hi_mid":-14,"air":-15.6},"harm":{"h2":-14.4,"h3":-15.5,"h4":-18.8},"sbb":{"sub":{"corr":0.993,"width":-24.5},"low":{"corr":0.975,"width":-19.1},"low_mid":{"corr":0.952,"width":-16.1},"mid":{"corr":0.941,"width":-15.2},"hi_mid":{"corr":0.936,"width":-14.8},"air":{"corr":0.9,"width":-12.8}},"cbb":{"sub":15.3,"low":19.1,"low_mid":20.8,"mid":21,"hi_mid":24.9,"air":25.4}},{"file":"CANCION_22.wav","lufs_integrated":-18.33,"tilt_db_per_decade":-18.9,"crest_factor_db":10.72,"correlation":0.994,"width_ms_db":-25.3,"mono_compat_loss_db":-0.01,"stereo_above_hz":211,"bass_f0_hz":43.9,"bands":{"sub":-1.6,"low":-10.2,"low_mid":-10.5,"mid":-9.8,"hi_mid":-16.9,"air":-23},"harm":{"h2":-25.4,"h3":-16.5,"h4":-27.4},"sbb":{"sub":{"corr":1,"width":-47.6},"low":{"corr":1,"width":-41.8},"low_mid":{"corr":0.993,"width":-24.4},"mid":{"corr":0.957,"width":-16.5},"hi_mid":{"corr":0.942,"width":-15.2},"air":{"corr":0.938,"width":-15}},"cbb":{"sub":10.1,"low":18.9,"low_mid":21,"mid":19.7,"hi_mid":26,"air":27.1}},{"file":"CANCION_23.wav","lufs_integrated":-17.12,"tilt_db_per_decade":-11.7,"crest_factor_db":11.15,"correlation":0.971,"width_ms_db":-18.3,"mono_compat_loss_db":-0.06,"stereo_above_hz":190,"bass_f0_hz":89.4,"bands":{"sub":-5.3,"low":-5.4,"low_mid":-7.5,"mid":-8.2,"hi_mid":-13.7,"air":-14.1},"harm":{"h2":-14.8,"h3":-21.4,"h4":-22.1},"sbb":{"sub":{"corr":1,"width":-35.9},"low":{"corr":0.998,"width":-29.6},"low_mid":{"corr":0.93,"width":-14.4},"mid":{"corr":0.903,"width":-12.9},"hi_mid":{"corr":0.988,"width":-22.2},"air":{"corr":0.989,"width":-22.6}},"cbb":{"sub":16.5,"low":16.3,"low_mid":19.8,"mid":19.7,"hi_mid":23.2,"air":23.3}},{"file":"CANCION_24.wav","lufs_integrated":-18.96,"tilt_db_per_decade":-15.4,"crest_factor_db":8.75,"correlation":0.99,"width_ms_db":-23,"mono_compat_loss_db":-0.02,"stereo_above_hz":188,"bass_f0_hz":33.7,"bands":{"sub":-1.1,"low":-10.2,"low_mid":-11.3,"mid":-14.7,"hi_mid":-22.3,"air":-20.4},"harm":{"h2":-14.6,"h3":-12.2,"h4":-24.6},"sbb":{"sub":{"corr":1,"width":-47.5},"low":{"corr":0.999,"width":-32.8},"low_mid":{"corr":0.903,"width":-12.9},"mid":{"corr":0.941,"width":-15.1},"hi_mid":{"corr":0.974,"width":-18.6},"air":{"corr":0.976,"width":-18.2}},"cbb":{"sub":9.7,"low":18.1,"low_mid":20.2,"mid":20.9,"hi_mid":24.1,"air":22.2}}]};
+let SIG_RAW = {"_meta":{"generated":"2026-06-23T23:32:08.498Z","n_pairs":1,"pairs":["SONG_inicial.wav -> SONG_mix.wav"],"note":"Firma medida 100% con el motor JS."},"signature_scalars":{"lufs_integrated":{"median":-0.02,"p25":-0.02,"p75":-0.02,"min":-0.02,"max":-0.02,"n":1},"true_peak_dbtp":{"median":0.31,"p25":0.31,"p75":0.31,"min":0.31,"max":0.31,"n":1},"plr":{"median":0.33,"p25":0.33,"p75":0.33,"min":0.33,"max":0.33,"n":1},"psr_loudest":{"median":0.28,"p25":0.28,"p75":0.28,"min":0.28,"max":0.28,"n":1},"crest_factor_db":{"median":0.21,"p25":0.21,"p75":0.21,"min":0.21,"max":0.21,"n":1},"dr_approx":{"median":0.4,"p25":0.4,"p75":0.4,"min":0.4,"max":0.4,"n":1},"tilt_db_per_decade":{"median":-0.8,"p25":-0.8,"p75":-0.8,"min":-0.8,"max":-0.8,"n":1},"correlation":{"median":0,"p25":0,"p75":0,"min":0,"max":0,"n":1},"width_ms_db":{"median":0.3,"p25":0.3,"p75":0.3,"min":0.3,"max":0.3,"n":1},"mono_compat_loss_db":{"median":-0.01,"p25":-0.01,"p75":-0.01,"min":-0.01,"max":-0.01,"n":1},"stereo_above_hz":{"median":96,"p25":96,"p75":96,"min":96,"max":96,"n":1},"even_minus_odd_db":{"median":1.2,"p25":1.2,"p75":1.2,"min":1.2,"max":1.2,"n":1},"hf_flatness_8_16k":{"median":0.04,"p25":0.04,"p75":0.04,"min":0.04,"max":0.04,"n":1},"bass_f0_hz":{"median":0,"p25":0,"p75":0,"min":0,"max":0,"n":1}},"signature_bands_db_rel":{"sub":{"median":-0.2,"p25":-0.2,"p75":-0.2,"min":-0.2,"max":-0.2,"n":1},"low":{"median":0.7,"p25":0.7,"p75":0.7,"min":0.7,"max":0.7,"n":1},"low_mid":{"median":0,"p25":0,"p75":0,"min":0,"max":0,"n":1},"mid":{"median":0,"p25":0,"p75":0,"min":0,"max":0,"n":1},"hi_mid":{"median":-0.8,"p25":-0.8,"p75":-0.8,"min":-0.8,"max":-0.8,"n":1},"air":{"median":-1,"p25":-1,"p75":-1,"min":-1,"max":-1,"n":1}},"signature_bass_harmonics_db":{"h2":{"median":1.5,"p25":1.5,"p75":1.5,"min":1.5,"max":1.5,"n":1},"h3":{"median":0.1,"p25":0.1,"p75":0.1,"min":0.1,"max":0.1,"n":1},"h4":{"median":-0.2,"p25":-0.2,"p75":-0.2,"min":-0.2,"max":-0.2,"n":1}},"_per_pair":[{"before":"SONG_inicial.wav","after":"SONG_mix.wav","deltas":{"lufs_integrated":-0.02,"true_peak_dbtp":0.31,"plr":0.33,"psr_loudest":0.28,"crest_factor_db":0.21,"dr_approx":0.4,"tilt_db_per_decade":-0.8,"correlation":-0.004,"width_ms_db":0.3,"mono_compat_loss_db":-0.01,"stereo_above_hz":96,"even_minus_odd_db":1.2,"hf_flatness_8_16k":0.04,"bass_f0_hz":0},"bands":{"sub":-0.2,"low":0.7,"low_mid":0,"mid":0,"hi_mid":-0.8,"air":-1},"harm":{"h2":1.5,"h3":0.1,"h4":-0.2}}]};
+
+/* ================= AGREGACION (port de build_target / build_signature) ================= */
+const _RB = ["sub","low","low_mid","mid","hi_mid","air"];
+const _RH = ["h2","h3","h4"];
+const _SC = ["lufs_integrated","tilt_db_per_decade","crest_factor_db","correlation",
+  "width_ms_db","mono_compat_loss_db","stereo_above_hz","bass_f0_hz"];
+const _SIGSC = ["lufs_integrated","true_peak_dbtp","plr","psr_loudest","crest_factor_db","dr_approx",
+  "tilt_db_per_decade","correlation","width_ms_db","mono_compat_loss_db","stereo_above_hz",
+  "even_minus_odd_db","hf_flatness_8_16k","bass_f0_hz"];
+function _r2(x){ return Math.round(x*100)/100; }
+function _stat(vals){
+  const v=vals.filter(x=>x!=null&&isFinite(x)); if(!v.length) return null;
+  const s=[...v].sort((a,b)=>a-b);
+  const pc=p=>s[Math.min(s.length-1,Math.round(p/100*(s.length-1)))];
+  const med=s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2;
+  return {median:_r2(med),p25:_r2(pc(25)),p75:_r2(pc(75)),min:_r2(s[0]),max:_r2(s[s.length-1]),n:v.length};
+}
+function robustRow(r){
+  const row={file:r.file,
+    lufs_integrated:r.loudness.lufs_integrated, tilt_db_per_decade:r.spectral.tilt_db_per_decade,
+    crest_factor_db:r.dynamics.crest_factor_db, correlation:r.stereo.correlation,
+    width_ms_db:r.stereo.width_ms_db, mono_compat_loss_db:r.stereo.mono_compat_loss_db,
+    stereo_above_hz:r.stereo.stereo_above_hz, bass_f0_hz:r.harmonics.bass_f0_hz, bands:{}, harm:{}, sbb:{}, cbb:{}};
+  _RB.forEach(b=>row.bands[b]=r.spectral.bands_db_rel[b]);
+  _RH.forEach(h=>row.harm[h]=(r.harmonics.bass_harmonics_db||{})[h]);
+  _RB.forEach(b=>{ const o=(r.stereo.by_band||{})[b]||{}; row.sbb[b]={corr:o.corr,width:o.width_db}; });
+  _RB.forEach(b=>row.cbb[b]=(r.dynamics.crest_by_band||{})[b]);
+  return row;
+}
+function aggregateTarget(rows){
+  const scal={}; _SC.forEach(k=>scal[k]=_stat(rows.map(r=>r[k])));
+  const bands={}; _RB.forEach(b=>bands[b]=_stat(rows.map(r=>(r.bands||{})[b])));
+  const harm={}; _RH.forEach(h=>harm[h]=_stat(rows.map(r=>(r.harm||{})[h])));
+  const sbb={}; _RB.forEach(b=>sbb[b]={corr:_stat(rows.map(r=>((r.sbb||{})[b]||{}).corr)),
+    width:_stat(rows.map(r=>((r.sbb||{})[b]||{}).width))});
+  const cbb={}; _RB.forEach(b=>cbb[b]=_stat(rows.map(r=>(r.cbb||{})[b])));
+  return {_meta:{generated:new Date().toISOString(),n_refs:rows.length,files:rows.map(r=>r.file),
+    note:"Target ROBUSTO (motor JS, navegador)."},
+    target_scalars:scal,target_bands_db_rel:bands,target_bass_harmonics_db:harm,
+    target_stereo_by_band:sbb,target_crest_by_band:cbb,_per_file:rows};
+}
+function _gv(r,k){ switch(k){
+  case 'lufs_integrated':return r.loudness.lufs_integrated;
+  case 'true_peak_dbtp':return r.peaks.true_peak_dbtp;
+  case 'plr':return r.plr; case 'psr_loudest':return r.psr_loudest;
+  case 'crest_factor_db':return r.dynamics.crest_factor_db; case 'dr_approx':return r.dynamics.dr_approx;
+  case 'tilt_db_per_decade':return r.spectral.tilt_db_per_decade; case 'correlation':return r.stereo.correlation;
+  case 'width_ms_db':return r.stereo.width_ms_db; case 'mono_compat_loss_db':return r.stereo.mono_compat_loss_db;
+  case 'stereo_above_hz':return r.stereo.stereo_above_hz; case 'even_minus_odd_db':return r.harmonics.even_minus_odd_db;
+  case 'hf_flatness_8_16k':return r.harmonics.hf_flatness_8_16k; case 'bass_f0_hz':return r.harmonics.bass_f0_hz;
+} return null; }
+function pairDelta(rb,ra){
+  const d={before:rb.file,after:ra.file,deltas:{},bands:{},harm:{}};
+  _SIGSC.forEach(k=>{ const a=_gv(ra,k),b=_gv(rb,k); d.deltas[k]=(a!=null&&b!=null)?Math.round((a-b)*1000)/1000:null; });
+  _RB.forEach(b=>{ const A=ra.spectral.bands_db_rel[b],B=rb.spectral.bands_db_rel[b]; d.bands[b]=(A!=null&&B!=null)?_r2(A-B):null; });
+  _RH.forEach(h=>{ const A=(ra.harmonics.bass_harmonics_db||{})[h],B=(rb.harmonics.bass_harmonics_db||{})[h]; d.harm[h]=(A!=null&&B!=null)?_r2(A-B):null; });
+  return d;
+}
+function aggregateSignature(pairs){
+  const sc={}; _SIGSC.forEach(k=>sc[k]=_stat(pairs.map(p=>p.deltas[k])));
+  const bands={}; _RB.forEach(b=>bands[b]=_stat(pairs.map(p=>p.bands[b])));
+  const harm={}; _RH.forEach(h=>harm[h]=_stat(pairs.map(p=>p.harm[h])));
+  return {_meta:{generated:new Date().toISOString(),n_pairs:pairs.length,
+    pairs:pairs.map(p=>p.before+" -> "+p.after),note:"Firma (motor JS)."},
+    signature_scalars:sc,signature_bands_db_rel:bands,signature_bass_harmonics_db:harm,_per_pair:pairs};
+}
+
+/* ================= DECODE (WAV nativo / WebAudio fallback) ================= */
+function parseWav(buf){
+  const dv=new DataView(buf);
+  if(dv.getUint32(0,false)!==0x52494646) return null;
+  const ascii=(o)=>String.fromCharCode(dv.getUint8(o),dv.getUint8(o+1),dv.getUint8(o+2),dv.getUint8(o+3));
+  if(ascii(8)!=='WAVE') return null;
+  let off=12,fmt=null,data=null;
+  while(off+8<=buf.byteLength){ const id=ascii(off),sz=dv.getUint32(off+4,true);
+    if(id==='fmt ') fmt={fmt:dv.getUint16(off+8,true),ch:dv.getUint16(off+10,true),sr:dv.getUint32(off+12,true),bits:dv.getUint16(off+22,true)};
+    if(id==='data') data={start:off+8,size:sz}; off+=8+sz+(sz&1); }
+  if(!fmt||!data) return null;
+  const ch=fmt.ch,sr=fmt.sr,bits=fmt.bits,af=fmt.fmt,bytes=bits/8;
+  const n=Math.floor(data.size/(bytes*ch)),L=new Float64Array(n),R=new Float64Array(n);let p=data.start;
+  const rd=(o)=>{ if(af===3&&bits===32) return dv.getFloat32(o,true);
+    if(bits===16) return dv.getInt16(o,true)/32768;
+    if(bits===24){let v=dv.getUint8(o)|(dv.getUint8(o+1)<<8)|(dv.getUint8(o+2)<<16);if(v&0x800000)v|=~0xffffff;return v/8388608;}
+    if(bits===32) return dv.getInt32(o,true)/2147483648; return 0; };
+  for(let i=0;i<n;i++){ L[i]=rd(p); R[i]=ch>1?rd(p+bytes):L[i]; p+=bytes*ch; }
+  return {L,R,sr};
+}
+async function decodeFile(file){
+  const buf=await file.arrayBuffer(); const w=parseWav(buf); if(w) return w;
+  const AC=window.AudioContext||window.webkitAudioContext; const ac=new AC();
+  const ab=await ac.decodeAudioData(buf.slice(0));
+  return {L:Float64Array.from(ab.getChannelData(0)),
+          R:ab.numberOfChannels>1?Float64Array.from(ab.getChannelData(1)):Float64Array.from(ab.getChannelData(0)),
+          sr:ab.sampleRate};
+}
+async function reportFromFile(file){ const {L,R,sr}=await decodeFile(file); return MasteringDSP.analyzeBuffer(L,R,sr,file.name); }
+
+/* ================= PERSISTENCIA + DESCARGA ================= */
+function saveBases(){ try{ localStorage.setItem('cm_target',JSON.stringify(TARGET_RAW));
+  localStorage.setItem('cm_signature',JSON.stringify(SIG_RAW)); }catch(e){} }
+function loadPersisted(){ try{ const t=localStorage.getItem('cm_target'); if(t) TARGET_RAW=JSON.parse(t);
+  const s=localStorage.getItem('cm_signature'); if(s) SIG_RAW=JSON.parse(s); }catch(e){} }
+function applyRaw(){ applyTarget(TARGET_RAW); applySig(SIG_RAW);
+  basesLoaded.target=true; basesLoaded.sig=true; mbStatus(); updateBasesStatus(); }
+function dl(obj,name){ const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),1500); }
+function mbStatus(){ const el=document.getElementById('mbStat'); if(!el) return;
+  el.innerHTML='Footprint: <b>'+((TARGET_RAW._meta||{}).n_refs||0)+'</b> refs &nbsp;·&nbsp; Firma: <b>'
+    +((SIG_RAW._meta||{}).n_pairs||0)+'</b> pares &nbsp;·&nbsp; <span style="color:var(--dim)">guardado en este navegador</span>'; }
+
+/* ================= UI ================= */
+(function(){
+  loadPersisted();
+
+  // ---- barra principal: dropzone de analisis + export ----
+  const top=document.createElement('div');
+  const dzLabel='\u2B07  Arrastr\u00e1 un WAV para analizar  \u00b7  o click  \u00b7  todo corre en tu navegador';
+  top.innerHTML=
+    '<div id="webDz" tabindex="0" class="dropzone">'+dzLabel+'</div>'
+   +'<input id="webWav" type="file" accept=".wav,.aif,.aiff,.flac,.mp3,.m4a" style="display:none">'
+   +'<div id="expBar" style="display:none;gap:8px;margin:-8px 0 18px">'
+     +'<button class="ghost" id="expJson">\u2913 Reporte JSON</button>'
+     +'<button class="ghost" id="expPdf">\u232C Imprimir / PDF</button></div>';
+  const wrap=document.querySelector('.wrap'), loader=document.querySelector('.loader');
+  wrap.insertBefore(top, loader);
+
+  // ---- panel gestionar bases ----
+  const mb=document.createElement('details'); mb.className='loader'; mb.style.marginTop='-6px';
+  mb.innerHTML=
+    '<summary>\u2699 Gestionar bases \u2014 aliment\u00e1 footprint y firma (sin Python)</summary>'
+   +'<div id="mbStat" class="mono" style="font-size:12px;margin:12px 0 4px"></div>'
+   +'<div class="mbgrid">'
+     +'<div class="mbcard"><div class="mbt">Footprint (industria)</div>'
+       +'<div class="mbsub">Arrastr\u00e1 una o varias canciones \u2192 se fusionan al target.</div>'
+       +'<div id="fpDz" tabindex="0" class="dropmini">+ canciones de referencia</div>'
+       +'<input id="fpIn" type="file" accept=".wav,.aif,.aiff,.flac,.mp3,.m4a" multiple style="display:none">'
+       +'<button class="ghost" id="dlTarget">\u2913 Descargar target_general.json</button></div>'
+     +'<div class="mbcard"><div class="mbt">Tu concepto de mezcla (firma)</div>'
+       +'<div class="mbsub">Un par antes/despu\u00e9s \u2192 se suma a tu firma.</div>'
+       +'<div class="mbpair"><label class="filebtn mini">Antes<input id="sigB" type="file" accept=".wav,.aif,.aiff,.flac,.mp3,.m4a" style="display:none"></label>'
+       +'<label class="filebtn mini">Despu\u00e9s<input id="sigA" type="file" accept=".wav,.aif,.aiff,.flac,.mp3,.m4a" style="display:none"></label>'
+       +'<button class="ghost mini" id="sigAdd">+ Agregar par</button></div>'
+       +'<div id="sigPick" class="mono" style="font-size:11px;color:var(--dim);margin:6px 0"></div>'
+       +'<button class="ghost" id="dlSig">\u2913 Descargar signature_profile.json</button></div>'
+   +'</div>'
+   +'<div style="margin-top:12px"><button class="ghost danger" id="mbReset">\u21BA Reiniciar bases (volver a las 21 embebidas)</button></div>';
+  wrap.insertBefore(mb, loader);
+
+  // ---- analisis ----
+  const dz=document.getElementById('webDz'), inp=document.getElementById('webWav');
+  async function analyze(file){
+    document.getElementById('err').textContent='';
+    dz.textContent='Analizando '+file.name+'\u2026 (unos segundos en tracks largos)';
+    await new Promise(r=>setTimeout(r,30));
+    try{ const rep=await reportFromFile(file); show(rep);
+      dz.textContent=dzLabel; document.getElementById('expBar').style.display='flex';
+    }catch(e){ document.getElementById('err').textContent='No pude leer ese audio: '+e.message; dz.textContent=dzLabel; }
+  }
+  function wireDrop(el,inputEl,cb){
+    el.onclick=()=>inputEl.click();
+    el.onkeydown=(e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); inputEl.click(); } };
+    el.ondragover=(e)=>{ e.preventDefault(); el.classList.add('over'); };
+    el.ondragleave=()=>el.classList.remove('over');
+    el.ondrop=(e)=>{ e.preventDefault(); el.classList.remove('over'); cb([...e.dataTransfer.files]); };
+  }
+  wireDrop(dz, inp, (files)=>{ if(files[0]) analyze(files[0]); });
+  inp.onchange=(e)=>{ if(e.target.files[0]) analyze(e.target.files[0]); };
+
+  document.getElementById('expJson').onclick=()=>{ if(CURRENT) dl(CURRENT,(CURRENT.file||'reporte')+'.report.json'); };
+  document.getElementById('expPdf').onclick=()=>window.print();
+  document.getElementById('dlTarget').onclick=()=>dl(TARGET_RAW,'target_general.json');
+  document.getElementById('dlSig').onclick=()=>dl(SIG_RAW,'signature_profile.json');
+
+  // ---- footprint feed ----
+  const fpDz=document.getElementById('fpDz'), fpIn=document.getElementById('fpIn');
+  async function feedFootprint(files){
+    if(!files.length) return;
+    fpDz.textContent='Midiendo '+files.length+' canci\u00f3n/es\u2026'; await new Promise(r=>setTimeout(r,30));
+    try{
+      let rows=(TARGET_RAW._per_file||[]).slice(); const seen=new Set(rows.map(r=>r.file));
+      for(const f of files){ const rep=await reportFromFile(f); const row=robustRow(rep);
+        if(seen.has(row.file)) rows=rows.filter(r=>r.file!==row.file); rows.push(row); }
+      TARGET_RAW=aggregateTarget(rows); applyTarget(TARGET_RAW); saveBases();
+      mbStatus(); updateBasesStatus(); if(CURRENT) render(CURRENT);
+      fpDz.textContent='\u2713 Sumadas. Footprint: '+rows.length+' refs. (Descarg\u00e1 el JSON para conservarlo)';
+    }catch(e){ fpDz.textContent='Error: '+e.message; }
+  }
+  wireDrop(fpDz, fpIn, feedFootprint);
+  fpIn.onchange=(e)=>feedFootprint([...e.target.files]);
+
+  // ---- firma feed (par antes/despues) ----
+  let bF=null, aF=null;
+  const sigB=document.getElementById('sigB'), sigA=document.getElementById('sigA'), sigAdd=document.getElementById('sigAdd');
+  function sigPick(){ document.getElementById('sigPick').textContent=
+    'antes: '+(bF?bF.name:'\u2014')+'   despu\u00e9s: '+(aF?aF.name:'\u2014'); }
+  sigB.onchange=(e)=>{ bF=e.target.files[0]; sigPick(); };
+  sigA.onchange=(e)=>{ aF=e.target.files[0]; sigPick(); };
+  sigAdd.onclick=async ()=>{
+    if(!bF||!aF){ document.getElementById('sigPick').textContent='Eleg\u00ed los dos: antes y despu\u00e9s.'; return; }
+    sigAdd.textContent='Midiendo\u2026';
+    try{ const rb=await reportFromFile(bF), ra=await reportFromFile(aF); const d=pairDelta(rb,ra);
+      let pairs=(SIG_RAW._per_pair||[]).slice();
+      pairs=pairs.filter(p=>!(p.before===d.before&&p.after===d.after)); pairs.push(d);
+      SIG_RAW=aggregateSignature(pairs); applySig(SIG_RAW); saveBases();
+      mbStatus(); updateBasesStatus(); if(CURRENT) render(CURRENT);
+      document.getElementById('sigPick').textContent='\u2713 Par sumado. Firma: '+pairs.length+' pares.';
+      bF=aF=null; sigAdd.textContent='+ Agregar par';
+    }catch(e){ document.getElementById('sigPick').textContent='Error: '+e.message; sigAdd.textContent='+ Agregar par'; }
+  };
+
+  // ---- reset ----
+  document.getElementById('mbReset').onclick=()=>{
+    try{ localStorage.removeItem('cm_target'); localStorage.removeItem('cm_signature'); }catch(e){}
+    location.reload();
+  };
+
+  // ---- boot: aplicar bases crudas (persistidas o embebidas) ----
+  applyRaw();
+  if(CURRENT) render(CURRENT);
+})();
+
+</script>
